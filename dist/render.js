@@ -86,6 +86,7 @@ function groundRenderer(canvas){
    const geo={b,top,walls:n-top};buffers.set(step,geo);return geo
  }
  return (d,v,W,H,S,fast)=>{
+   gl.useProgram(prog)
    if(grid!==d.grid){
     for(let geo of buffers.values())gl.deleteBuffer(geo.b)
     buffers.clear();grid=d.grid;k=d.k

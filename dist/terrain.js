@@ -250,6 +250,7 @@ window.makeMap=function(el,onSelect,onSeason){
      const firstLoad=!terrain
      terrain={grid,img,k,photo:photo||scanned,scanned,lines,display}
      document.getElementById('survey-note').hidden=!(photo||scanned)
+     document.getElementById('modern-option').hidden=!photo||scanned
      sampleTrail()
      pins.forEach((p,i)=>{
        p.y=ground({x:p.x,north:-p.z}).y
@@ -508,6 +509,9 @@ window.makeMap=function(el,onSelect,onSeason){
  const params=new URLSearchParams(location.search)
  if(params.get('grid')==='0.5')setPressed(buttons[2],true)
  const mode=params.get('layer')
+ const modern=document.getElementById('modern')
+ modern.checked=params.get('town')==='1'
+ modern.onchange=()=>update()
  if(mode==='scan'||mode==='photo')document.getElementById(mode).click()
  else load()
  function move(to,duration=450){

@@ -11,7 +11,7 @@
 <meta name="description" content="甲府城の石垣から小江戸甲府花小路、甲州夢小路まで。山梨県の航空レーザ測量による立体地図と音声で18か所をめぐる非公式ガイド。">
 <meta name="theme-color" content="#ffFEfa">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="garden.css?v=2">
+<link rel="stylesheet" href="garden.css?v=5">
 <link rel="stylesheet" href="trails.css?v=3">
 </head>
 <body>
@@ -60,7 +60,7 @@
 <button id="scan" aria-pressed="false" title="建物・樹木を含む山梨県の航空レーザ測量">3Dスキャン</button>
 <button id="lines" aria-pressed="false" title="2 m 間隔の等高線の表示切替">等高線</button>
 <button id="fine" aria-pressed="false" aria-label="高精細な0.5m格子に切り替え" title="地形の格子間隔を切り替え">1 m</button>
-</div><div id="survey-note" hidden>測量時の景観 · 花小路の整備前</div>
+</div><div id="survey-note" hidden>測量時の景観 · 花小路の整備前<label id="modern-option" hidden><input type="checkbox" id="modern">花小路・亀屋座の模型を重ねる</label></div>
 <button id="trail-open" aria-haspopup="dialog" aria-controls="trails" aria-label="散策ルートを選ぶ">
   <svg class="route-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M8.6 18H17a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8.4"/></svg>
   <span id="trail-label">散策ルート</span>
@@ -256,7 +256,7 @@
 <h3>立体図と写真の出典</h3>
 <p>初めに表示する季節は甲府城の現地時間に合わせています。3〜5月は春、6〜8月は夏、9〜11月は秋、12〜2月は冬です。地図下部のボタンで四季を切り替えられます。</p>
 <p>非公式のガイドです。樹木と建物の描写はイメージで、季節の色や開花は現況を表すものではありません。</p>
-<p>山梨県「山梨県点群データ（航空LP・MMS）」の航空レーザ測量による地表面（DEM）、建物や樹木を含む表面（DSM1）、オルソ画像を加工。写真とスキャンは花小路の整備前です。1 mと0.5 mの格子を切り替えられます。等高線は2 m間隔で、スキャンでは屋根などの高さも反映します。音声・断面の標高は地表の概算です。堀などの欠測を補間しており、橋面の高さとは異なります。</p>
+<p>山梨県「山梨県点群データ（航空LP・MMS）」の航空レーザ測量による地表面（DEM）、建物や樹木を含む表面（DSM1）、オルソ画像を加工。写真とスキャンは花小路の整備前です。航空写真に重ねられる花小路・亀屋座は、OpenStreetMapの建物外形に基づく模式的な模型です。高さと屋根は推定です。1 mと0.5 mの格子を切り替えられます。等高線は2 m間隔で、スキャンでは屋根などの高さも反映します。音声・断面の標高は地表の概算です。堀などの欠測を補間しており、橋面の高さとは異なります。</p>
 <a href="https://www.geospatial.jp/ckan/dataset/yamanashi-pointcloud-2024" target="_blank" rel="noopener">山梨県点群データ（航空LP・MMS）</a><a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">道・堀・建物・境界など © OpenStreetMap contributors（ODbL）</a>
 <h3>見どころの写真</h3><p>写真は Wikimedia Commons より。表示用に縮小・再圧縮し、各写真には原作と同じライセンスを適用しています。撮影時の景観は現在と異なる場合があります。</p>
@@ -331,11 +331,12 @@
 <script src="points.js?v=2"></script>
 <script src="dialogue.js?v=2"></script>
 <script src="landscape.js"></script>
-<script src="render.js"></script>
-<script src="vegetation.js?v=2"></script>
+<script src="solids.js"></script>
+<script src="render.js?v=4"></script>
+<script src="vegetation.js?v=5"></script>
 <script src="profile.js"></script>
 <script src="guide-views.js?v=2"></script>
-<script src="terrain.js?v=3"></script>
+<script src="terrain.js?v=5"></script>
 <script src="narration.js?v=2"></script>
 <script src="microphone.js?v=2"></script>
 <script src="semantic.js?v=2"></script>

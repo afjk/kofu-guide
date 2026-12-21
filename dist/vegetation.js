@@ -9,6 +9,8 @@ function gardenObjects(scene,project,ground){
  ['236349','557940','a5a438','d98527','efb83a','d24720','ed702d','d8a530'],
  ['235343','536c54','827c55','af9875','b1a289','89795e','ad9474','928668']
  ]
+ const gl=scene.querySelector('#surface').getContext('webgl2')
+ const solids=gl?solidRenderer(gl):null
  let season,atlas
  function crowns(index){
   const sheet=document.createElement('canvas')
@@ -42,7 +44,9 @@ function gardenObjects(scene,project,ground){
  }
  const objects=[...landscape.trees.map(([x,y,r,t,j])=>({x,north:640-y,r,t,j})),...landscape.buildings.map(([p,type,name])=>{
    const x=p.reduce((n,v)=>n+v[0],0)/p.length,north=640-p.reduce((n,v)=>n+v[1],0)/p.length
-   return {x,north,p,type,name}
+   const area=p.slice(1).reduce((s,b,i)=>s+p[i][0]*b[1]-p[i][1]*b[0],0)
+   if(area<0)p=[...p].reverse()
+   return {x,north,p,type,name,modern:north<170&&(name==='町家'||name==='こうふ亀屋座')}
  })]
  let mounted=null
  function paint(terrain,view,W,H,S,fast){
@@ -79,15 +83,19 @@ function gardenObjects(scene,project,ground){
    band(0,1,186,143,98);band(.19,.84,219,181,131);band(.1,.34,192,152,96);band(0,.18,156,139,99)
   }
   polygon(b,boundary,'#b7a67e')
-  if(terrain.photo)return
+  const town=terrain.photo&&!terrain.scanned&&document.getElementById('modern').checked
+  if(terrain.photo&&!town)return
   if(!atlas)atlas=crowns(season)
   const draw=[]
   for(let p of objects){
+   if(town&&!p.modern)continue
    const [x,y]=project(p.x,p.h,-p.north),margin=(p.r?4*p.r:100)*S
    if(x<-margin||y<-margin||x>W+margin||y>H+margin)continue
    p.sx=x;p.sy=y;draw.push(p)
   }
-  draw.sort((a,b)=>a.sy-b.sy)
+  if(solids)return solids(draw,view,W,H,S,atlas,season,town)
+  const depthOf=p=>Math.sin(view.yaw)*p.x-Math.cos(view.yaw)*p.north
+  draw.sort((a,b)=>depthOf(a)-depthOf(b))
   g.lineJoin='round';g.lineCap='round'
   for(const p of draw){
     const {sx:x,sy:y,h,r,j}=p
@@ -104,6 +112,7 @@ function gardenObjects(scene,project,ground){
        const top=foot.map(([u,v])=>[u,v-height])
        for(let i=1;i<foot.length;i++){
          const a=foot[i-1],b=foot[i]
+         if(a[0]<=b[0])continue
          const shade=b[1]>a[1]
          polygon(g,[a,b,top[i],top[i-1]],stone?(shade?'#88817b':'#cfc7b6'):shade?'#f7edd6':'#cabda7',ink,.5)
          if(!stone&&height>8&&a[0]>b[0]+6){

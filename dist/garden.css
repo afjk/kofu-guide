@@ -264,3 +264,6 @@ aside{isolation:isolate;background:var(--paper);box-shadow:-3px 1px 17px #163b2b
 }
 @media(max-width:680px){#garden-head h2{font-size:21px}}
 @media(max-width:365px){#garden-head h2{font-size:18px}#starters button{font-size:12px}}
+#modern-option{display:flex;align-items:center;gap:5px;pointer-events:auto;cursor:pointer;min-height:30px;color:var(--ink);font-weight:600}
+#modern{width:17px;height:17px;accent-color:var(--green)}
+@container(max-width:600px){#survey-note{font-size:11px;padding:3px 7px}#modern-option{min-height:25px}}
