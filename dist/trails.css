@@ -1,0 +1,108 @@
+/* The drawn walk shares the terrain's projection, below the numbered buttons. */
+#trail-layer{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#trail-border{stroke:#fffef7;stroke-width:6.5;opacity:.98}
+#trail-path{stroke:#ca4926;stroke-width:4.1}
+#trail-arrows{stroke:white;stroke-width:1.7}
+#trail-origin,#trail-end{stroke:#bf4427;fill:#fffefa;stroke-width:3}
+#trail-end{fill:#bf4427;stroke:#fffefa;stroke-width:2}
+.pin.off-trail:not(.current,.other,.preview,:focus-visible) b{background:#e9efe9;color:#34554a;border-color:#fcfff8;box-shadow:0 1px 4px #183e3777}
+.pin.origin-pin:not(.current,.preview,:focus-visible) b{background:#fffefa;color:#ad3e24;border:2.5px solid #c34626;box-shadow:0 0 0 2px white,0 2px 7px #31280955}
+#trail-open{position:absolute;left:19px;bottom:55px;padding:0 15px;min-height:49px;border-radius:14px;border:1px solid #213c3014;color:#174d39;background:#fffefaFA;box-shadow:0 2px 6px #203f3210,0 5px 20px #213c3009;font-size:15px;font-weight:600;white-space:nowrap;gap:7px}
+#trail-open .route-symbol{color:#b9482a;stroke-width:2}
+#trail-open .route-down{width:15px;height:15px}
+#trail-open:hover{background:#f4f9f1;border-color:#b4cabb}
+#trail-open[data-active]{color:white;background:#aa4229;border-color:#a44527}
+#trail-open[data-active] svg{color:white}
+#trails{width:min(492px,94vw);max-height:93dvh;overscroll-behavior:contain;padding:22px 24px 21px}
+#trails .head{margin:0 0 6px}
+#trail-dismiss{background:#eef4ee}
+#trail-dismiss:hover{background:#dfebe2}
+#trails p{font-size:14px;color:var(--muted);line-height:1.6}
+#trail-options{display:grid;gap:10px}
+#trails .trail-option{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px 14px;align-items:center;text-align:left;width:100%;height:auto;border:1px solid #d6e2d7;border-radius:15px;background:white;padding:13px 14px}
+#trails button.trail-option:hover,#trails .trail-option[aria-pressed=true],#trails .trail-option:has([aria-pressed=true]){background:#f0f7ef;border-color:#588c6b}
+.course-mini{width:100%;height:auto;overflow:visible}
+.course-mini polygon{fill:#d9e9cf;stroke:#bdd3b5;stroke-width:12}
+.course-mini polyline{stroke:#c24626;fill:none;stroke-width:37}
+.course-mini circle{fill:#fff;stroke:#ba4123;stroke-width:32}
+.trail-text{display:grid;gap:4px 6px;grid-template-columns:1fr auto;line-height:1.4}
+.trail-text b{font-size:17px;font-weight:650;letter-spacing:.02em}
+.trail-length{font-size:13px;white-space:nowrap;align-self:center;font-weight:600;color:#974129}
+.trail-ends{font-size:14px;color:var(--green);font-weight:600}
+.trail-ends,.trail-text small,.course-ends{grid-column:1/-1}
+.trail-text small{font-size:14px;line-height:1.48;color:var(--muted)}
+.course-ends{display:flex;gap:8px;margin-top:2px}
+.course-ends button{flex:1;border:1px solid #cedfd1;background:#f5f9f3;font-size:14px;font-weight:600;border-radius:10px;height:40px}
+.course-ends button:hover,.course-ends button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#trail-clear{width:100%;border:1px solid #ead4c8;border-radius:12px;background:#fff7f1;color:#923720;margin-top:11px;font-size:14px;height:41px}
+.trail-caution{margin-top:15px}
+#trails .trail-caution p{font-size:13px;margin:0}
+#trails .trail-caution a{display:inline-block;margin:7px 12px 0 0;font-size:13px;text-underline-offset:3px}
+#course-info{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:15px 0 0}
+#course-info b{display:block;color:var(--ink);font-size:16px}
+#course-time{display:block;color:var(--muted);font-size:13px;line-height:1.5;margin-top:3px}
+#course-audio{white-space:nowrap;border-radius:30px;color:var(--green);background:#e8f2e8;min-height:38px;font-size:13px;padding:0 11px;gap:5px;font-weight:600}
+#course-audio:hover{background:#dbeade}
+#course-audio :is(i,svg){width:17px;height:17px}
+#list[data-routed]{flex:none;grid-auto-rows:auto}
+#list[data-routed] button{height:43px}
+#list .on-trail b{background:#fae8dd;color:#9b3b24}
+#list .on-trail:hover b{background:#a54229;color:white}
+.more-spots{grid-column:1/-1;font-size:15px;font-weight:600;line-height:1.5;margin:10px 0 3px}
+#walk #walk-route-note{margin:10px 0;line-height:1.55;color:var(--muted)}
+#walk-next:disabled{opacity:.48}
+@media(max-width:480px){
+ #trails{padding:16px}
+ #trails .trail-option{grid-template-columns:65px minmax(0,1fr);padding:10px;gap:7px 10px}
+ .trail-text b{font-size:15px}
+ .trail-length,.trail-ends,.trail-text small{font-size:13px}
+ .trail-length{letter-spacing:-.04em}
+ .course-ends button{font-size:13px;height:38px}
+ #course-info{margin-top:10px}
+ #course-time{font-size:12px;letter-spacing:-.015em}
+ #course-audio{padding-inline:9px}
+}
+@media(max-width:400px){
+ #trails .trail-option{grid-template-columns:54px minmax(0,1fr)}
+ .trail-text{grid-template-columns:auto;gap:2px}
+ .trail-length{color:#993c21}
+ .trail-text small{line-height:1.45}
+ #course-audio i{display:none}
+}
+@container (max-width:720px) or (max-height:470px){
+ #trail-open{min-height:40px;padding:0 10px;gap:5px;font-size:14px;bottom:31px;left:12px;border-radius:12px}
+ #trail-open .route-symbol{width:18px;height:18px}
+}
+@container (max-width:570px){
+ #seasons{left:auto;right:53px;bottom:29px;transform:none}
+ #trail-open{left:10px;bottom:29px}
+ #trail-open .route-down{width:13px;height:13px}
+}
+@container (max-width:458px){
+ #seasons{right:11px}
+ #tools{bottom:76px}
+}
+@container (max-width:397px){
+ #seasons button{padding-inline:7px;gap:3px}
+ #trail-open{padding-inline:8px;font-size:13px;gap:4px}
+}
+@container (max-width:345px){
+ #seasons{right:7px;gap:0}
+ #seasons button{padding-inline:7px}
+ #seasons svg{display:none}
+ #trail-open{left:7px;padding-inline:10px}
+}
+@container (max-height:315px){
+ #seasons,#trail-open{bottom:24px}
+ #trail-open{min-height:36px}
+ #tools{bottom:27px}
+}
+@container (max-width:458px) and (max-height:315px){
+ #tools{bottom:66px;gap:2px}
+ #tools button{width:29px;height:29px}
+}
+@container (max-height:245px){
+ #tools{bottom:62px}
+ #tools button{height:25px}
+ #tools #pan{display:none}
+}

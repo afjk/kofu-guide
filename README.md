@@ -1,0 +1,22 @@
+# 甲府城と小江戸甲府花小路　立体ガイド
+
+甲府城、城下町、甲府駅北側の18地点を、回転・拡大できる地図と音声で案内します。新府城・新宿御苑ガイドの静的配信版を基にしています。
+
+## 起動と検証
+
+dist をそのまま HTTPS で配信します。開発用には python3 -m http.server 8000 --directory dist で http://localhost:8000/ にアクセスしてください。位置情報とマイクにはブラウザの許可が必要です。会話処理は端末内で行います。初回はモデルや辞書、実行環境をダウンロードします。範囲外のアクセス地図は Google マップ、任意の言い換え機能だけは Qwen3-0.6B を別途取得します。
+
+- ?layer=scan&grid=0.5 は建物・樹木込みの高精細表示、?layer=photo は地表に航空写真を重ねた表示。
+- ?route=short は石垣、?route=south は鍛冶曲輪門から花小路、?route=reverse はその逆、?route=loop は山手御門から城を経由して花小路へ。
+- ?gps=sim で現地ガイドに測位のシミュレーションが追加されます。
+- Node.js 24 で node tools/check-map.mjs、node tools/qa.mjs、node tools/check-tts.mjs、node tools/check-speech.mjs yamato、node tools/check-speech.mjs mio を実行できます。音声認識テストは合成音声を使用します。案内カードを変えたら node tools/search-index.mjs で索引を更新してください。
+
+## データの由来
+
+山梨県「[山梨県点群データ（航空LP・MMS）](https://www.geospatial.jp/ckan/dataset/yamanashi-pointcloud-2024)」を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) で加工。航空レーザ測量による地表 DEM、地物を含む DSM1、オルソ画像を使用。測量時の写真には花小路がまだありません。建物側面は上空からの画像が引き延ばされ、張り出しや橋の下は再現されません。絵地図の地物はイラストで、現況とは一部異なります。
+
+中心は東経138.57105度、北緯35.66535度。横680 m × 縦640 m。平面直角座標第8系からローカル格子に補間。南西から東に、次いで北に向かう Float32 標高を配信。surface1 と scan1 は1 m、surface2 と scan2 は0.5 mで、順に地表と地物表面。水堀などの欠測は推定値です。スキャンは3×3中央値で細かなノイズを低減し、切り出しの縁では地表につなぎます。高低差の案内は地表面を使います。
+
+再生成には NumPy、SciPy、Pillow、pyproj、tifffile が必要です。作業用ディレクトリの kofu-scan/ で python3 /path/to/tools/build-terrain.py を実行し、その親で kofu-geo/map.osm に [抽出範囲](https://www.openstreetmap.org/api/0.6/map?bbox=138.566,35.655,138.580,35.671) の XML を置き、python3 /path/to/tools/build-map.py を実行します。OSM の更新で地物IDが変わる場合には要調整。
+
+道、建物、地物、経路は © OpenStreetMap contributors（ODbL 1.0）。[経路と出典](tools/GEO.md)。現地踏査は未実施。写真は各原作者のライセンスで表示用に縮小。アプリの「使い方」に資料・写真・モデルごとの出典を掲載しています。
