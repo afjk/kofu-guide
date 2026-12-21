@@ -41,9 +41,41 @@ function solidRenderer(gl){
   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,count,gl.FLOAT,false,32,offset)
  }
  gl.bindVertexArray(null)
+ // The static geometry is drawn in a single batch, using the same depth
+ // buffer as the DEM and tree billboards. Keep the optional ranges contiguous.
+ const city=gl.createVertexArray(),walls=gl.createBuffer()
+ gl.bindVertexArray(city);gl.bindBuffer(gl.ARRAY_BUFFER,walls)
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0)
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,16,12)
+ gl.bindVertexArray(null)
+ let mounted,allCount,modernCount,noKeepCount
+ function bake(buildings){
+   allCount=buildings.reduce((n,b)=>n+b.mesh.length*3,0)
+   const data=new ArrayBuffer(allCount*16)
+   const xyz=new Float32Array(data),rgb=new Uint8Array(data)
+   let j=0
+   modernCount=noKeepCount=0
+   for(const b of buildings){
+     for(const [a,c,d,hex] of b.mesh){
+       const color=parseInt(hex,16)
+       for(const point of [a,c,d]){
+         xyz.set(point,j*4)
+         rgb[16*j+12]=color>>16;rgb[16*j+13]=color>>8;rgb[16*j+14]=color
+         j++
+       }
+     }
+     if(b.modern)modernCount=j
+     if(b.type!=='keep')noKeepCount=j
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,walls)
+   gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+   mounted=buildings
+   // The software path keeps its triangles. WebGL only needs the packed buffer.
+   for(const b of buildings)b.mesh=null
+ }
  let last
  const colors={}
- return (objects,v,W,H,S,atlas,season,onlyTown)=>{
+ return (objects,v,W,H,S,atlas,season,onlyTown,buildings,showKeep)=>{
   const verts=[],sy=Math.sin(v.yaw),cy=Math.cos(v.yaw)
   function vertex(p,c,u=-1,t=-1){
    const rgb=colors[c]??=c.match(/../g).map(x=>parseInt(x,16)/255)
@@ -56,8 +88,6 @@ function solidRenderer(gl){
   }
   for(const o of objects){
    const {x,h,r,j,t}=o,z=-o.north
-   if(onlyTown&&!o.modern)continue
-   if(r){
     const bare=season===3&&t>=2
     post(x,h-.35,z,.098*r,(bare?2.44:1.95)*r+.35,'67503e')
     if(bare){
@@ -72,34 +102,8 @@ function solidRenderer(gl){
      }
      point(0,0);point(1,0);point(1,1);point(0,0);point(1,1);point(0,1)
     }
-    continue
-   }
-   const stone=o.name==='謝恩碑',tower=o.name==='稲荷櫓',gate=o.name.includes('門')
-   const high=stone?23:tower||o.name==='こうふ亀屋座'?8:gate?5.8:o.type==='plain'?3.6:5.1
-   function floor(y,height,factor){
-    const ring=(ratio,dy)=>o.p.map(([a,b])=>[x+(a-x)*factor*ratio,y+dy,z+(b-640-z)*factor*ratio])
-    const bottom=ring(1,y===h?-4:0),top=ring(1,height),out=ring(1.12,height),ridge=ring(.54,height+2)
-    const cap=stone?top:ridge
-    for(let i=1;i<top.length;i++){
-     const a=top[i-1],b=top[i],dx=b[0]-a[0],dz=b[2]-a[2]
-     const shade=Math.abs(dx)<Math.abs(dz)
-     quad(bottom[i-1],bottom[i],b,a,stone?shade?'8a837b':'cfc8b7':shade?'c8bba3':'fff1dc')
-     if(!stone){
-      const dark=gate||tower?'233d4c':o.type==='plain'?'957851':'444953'
-      const light=gate||tower?'526974':o.type==='plain'?'b8a07b':'70737b'
-      quad(out[i-1],out[i],ridge[i],ridge[i-1],shade?dark:light)
-      quad(a,b,out[i],out[i-1],'574934')
-      if(S>2&&o.type!=='plain'){
-       const len=Math.hypot(dx,dz),n=Math.ceil(len/1.45)
-       for(let k=0;k<n;k++)post(a[0]+dx*k/n+sy*.08,y-.3,a[2]+dz*k/n+cy*.08,.095,height+.3,'694d38')
-      }
-     }
-     if(i>1)for(const q of [cap[0],cap[i-1],cap[i]])vertex(q,stone?'dfd4bc':'65615b')
-    }
-   }
-   floor(h,high,1)
-   if(tower)floor(h+high+1,4,.72)
   }
+  if(mounted!==buildings)bake(buildings)
   gl.useProgram(program);gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STREAM_DRAW)
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texture)
@@ -110,6 +114,11 @@ function solidRenderer(gl){
   gl.uniform1i(loc('leaves'),2)
   gl.uniform4f(loc('angle'),sy,cy,Math.sin(v.tilt),Math.cos(v.tilt))
   gl.uniform2f(loc('scale'),2*S/W,2*S/H);gl.uniform3f(loc('center'),v.x,v.h,v.z)
-  gl.drawArrays(gl.TRIANGLES,0,verts.length/8);gl.bindVertexArray(null)
+  gl.bindVertexArray(city)
+  gl.vertexAttrib2f(2,-1,-1)
+  gl.drawArrays(gl.TRIANGLES,0,onlyTown?modernCount:showKeep?allCount:noKeepCount)
+  gl.bindVertexArray(vao)
+  if(verts.length)gl.drawArrays(gl.TRIANGLES,0,verts.length/8)
+  gl.bindVertexArray(null)
  }
 }
