@@ -1,5 +1,5 @@
-import { initialize, splitText, render } from './core.js?v=2'
-import { finished, sentences } from './lib/js/frontend.js'
+import { initialize, splitText, render } from './core.js?v=3'
+import { finished, sentences } from './lib-0.4.0/js/frontend.js'
 
 let current=null
 const model=initialize()
