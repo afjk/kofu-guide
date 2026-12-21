@@ -42,12 +42,10 @@ function gardenObjects(scene,project,ground){
   }
   return sheet
  }
- const objects=[...landscape.trees.map(([x,y,r,t,j])=>({x,north:640-y,r,t,j})),...landscape.buildings.map(([p,type,name])=>{
-   const x=p.reduce((n,v)=>n+v[0],0)/p.length,north=640-p.reduce((n,v)=>n+v[1],0)/p.length
-   const area=p.slice(1).reduce((s,b,i)=>s+p[i][0]*b[1]-p[i][1]*b[0],0)
-   if(area<0)p=[...p].reverse()
-   return {x,north,p,type,name,modern:north<170&&(name==='町家'||name==='こうふ亀屋座')}
- })]
+ const objects=landscape.trees.map(([x,y,r,t,j])=>({x,north:640-y,r,t,j}))
+ const paintBuilding=gl?null:makeBuildingPainter()
+ const keep=document.getElementById('keep')
+ let buildings
  let mounted=null
  function paint(terrain,view,W,H,S,fast){
   const ratio=fast?1:Math.min(devicePixelRatio,2)
@@ -65,6 +63,7 @@ function gardenObjects(scene,project,ground){
   }
   if(mounted!==terrain.grid){
    for(const p of objects)p.h=ground(p).y
+   buildings=null
    mounted=terrain.grid
   }
   const boundary=landscape.border.map(([x,y])=>project(x,ground({x,north:640-y}).y,y-640))
@@ -85,15 +84,16 @@ function gardenObjects(scene,project,ground){
   polygon(b,boundary,'#b7a67e')
   const town=terrain.photo&&!terrain.scanned&&document.getElementById('modern').checked
   if(terrain.photo&&!town)return
+  if(!buildings)buildings=makeKofuBuildings(ground,!gl)
   if(!atlas)atlas=crowns(season)
   const draw=[]
-  for(let p of objects){
-   if(town&&!p.modern)continue
+  for(let p of (gl?objects:objects.concat(buildings))){
+   if(town&&!p.modern||p.type==='keep'&&!keep.checked)continue
    const [x,y]=project(p.x,p.h,-p.north),margin=(p.r?4*p.r:100)*S
    if(x<-margin||y<-margin||x>W+margin||y>H+margin)continue
    p.sx=x;p.sy=y;draw.push(p)
   }
-  if(solids)return solids(draw,view,W,H,S,atlas,season,town)
+  if(solids)return solids(draw,view,W,H,S,atlas,season,town,buildings,keep.checked)
   const depthOf=p=>Math.sin(view.yaw)*p.x-Math.cos(view.yaw)*p.north
   draw.sort((a,b)=>depthOf(a)-depthOf(b))
   g.lineJoin='round';g.lineCap='round'
@@ -101,38 +101,7 @@ function gardenObjects(scene,project,ground){
     const {sx:x,sy:y,h,r,j}=p
     let t=p.t
     if(!r){
-     const gate=p.name.includes('門'),tower=p.name==='稲荷櫓',stele=p.name==='謝恩碑'
-     const scaleY=rise*S, eaves=gate||tower||p.name==='こうふ亀屋座'
-     const high=(stele?23:tower?8:gate?5.8:eaves?8:p.type==='plain'?3.6:5.1)*scaleY
-     const pts=p.p.map(([a,b])=>project(a,h,b-640))
-     const ink=stele?'#625a52':'#514536',roof=p.type==='plain'?'#947956':gate||tower?'#263d47':'#515159'
-     function shell(pts,offset,height,factor,stone=false){
-       const mid=y-offset
-       const foot=pts.map(([u,v])=>[x+(u-x)*factor,mid+(v-y)*factor])
-       const top=foot.map(([u,v])=>[u,v-height])
-       for(let i=1;i<foot.length;i++){
-         const a=foot[i-1],b=foot[i]
-         if(a[0]<=b[0])continue
-         const shade=b[1]>a[1]
-         polygon(g,[a,b,top[i],top[i-1]],stone?(shade?'#88817b':'#cfc7b6'):shade?'#f7edd6':'#cabda7',ink,.5)
-         if(!stone&&height>8&&a[0]>b[0]+6){
-          const n=Math.ceil((a[0]-b[0])/7)
-          g.strokeStyle='#604634';g.lineWidth=Math.max(.7,S*.28)
-          for(let j=0;j<n;j++){
-           const u=a[0]+(b[0]-a[0])*j/n,v=a[1]+(b[1]-a[1])*j/n
-           g.beginPath();g.moveTo(u,v);g.lineTo(u,v-height);g.stroke()
-          }
-         }
-       }
-       if(stone){polygon(g,top,'#ddd2b7',ink,.5);return}
-       const out=top.map(([u,v])=>[x+(u-x)*1.17,mid-height+(v-mid+height)*1.17])
-       polygon(g,out,roof,ink,.6)
-       const ridge=out.map(([u,v])=>[x+(u-x)*.56,mid-height+(v-mid+height)*.56-2*scaleY])
-       for(let i=1;i<out.length;i++)polygon(g,[out[i-1],out[i],ridge[i],ridge[i-1]],out[i][1]>out[i-1][1]?roof:'#ffffff3f')
-       polygon(g,ridge,roof,'#ecdcb680',.6)
-     }
-     shell(pts,0,high,1,stele)
-     if(tower)shell(pts,high+scaleY,4*scaleY,.72)
+     paintBuilding(g,p.mesh,project,view,W,H,fast)
      continue
     }
     const R=r*S,cy=y-R*rise*1.55

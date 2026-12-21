@@ -11,7 +11,7 @@
 <meta name="description" content="甲府城の石垣から小江戸甲府花小路、甲州夢小路まで。山梨県の航空レーザ測量による立体地図と音声で18か所をめぐる非公式ガイド。">
 <meta name="theme-color" content="#ffFEfa">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="garden.css?v=5">
+<link rel="stylesheet" href="garden.css?v=6">
 <link rel="stylesheet" href="trails.css?v=3">
 </head>
 <body>
@@ -60,7 +60,9 @@
 <button id="scan" aria-pressed="false" title="建物・樹木を含む山梨県の航空レーザ測量">3Dスキャン</button>
 <button id="lines" aria-pressed="false" title="2 m 間隔の等高線の表示切替">等高線</button>
 <button id="fine" aria-pressed="false" aria-label="高精細な0.5m格子に切り替え" title="地形の格子間隔を切り替え">1 m</button>
-</div><div id="survey-note" hidden>測量時の景観 · 花小路の整備前<label id="modern-option" hidden><input type="checkbox" id="modern">花小路・亀屋座の模型を重ねる</label></div>
+</div>
+<label id="keep-option" hidden title="築城期に天守があったと仮定したイメージです。実在や外観は確認されていません。"><input type="checkbox" id="keep" checked>天守（推定復元）</label>
+<div id="survey-note" hidden>測量時の景観 · 花小路の整備前<label id="modern-option" hidden><input type="checkbox" id="modern">花小路・亀屋座の模型を重ねる</label></div>
 <button id="trail-open" aria-haspopup="dialog" aria-controls="trails" aria-label="散策ルートを選ぶ">
   <svg class="route-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M8.6 18H17a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8.4"/></svg>
   <span id="trail-label">散策ルート</span>
@@ -204,7 +206,8 @@
 <dialog id="info"><div class="head"><h2>使い方と資料</h2><button aria-label="閉じる" onclick="this.closest('dialog').close()"><i data-icon="close"></i></button></div>
 <h3>地形を動かす</h3><p>指1本で左右に回転、上下に傾けます。指2本で動かすと平行移動、間隔を変えると拡大・縮小できます。マウスでは右ドラッグで移動、ホイールで拡大できます。</p>
 <label id="guide-setting"><input id="guide-camera" type="checkbox" checked>解説に合わせて視点を動かす</label>
-<p>「絵地図」は現在の町並みを表すイラスト、「航空写真」は地表の起伏に写真を重ねたものです。「3Dスキャン」では木や建物を含む測量時の高さも見られます。地図を動かすと、案内中の自動移動が止まります。</p>
+<p>「絵地図」の建物は簡略化した模型です。「天守（推定復元）」のチェックを外すと、天守台の地形を確認できます。天守の実在や外観は確認されておらず、三重の屋根や金の鯱は築城期をイメージした創作です。</p>
+<p>「航空写真」は地表の起伏に写真を重ねたものです。「3Dスキャン」では木や建物を含む測量時の高さも見られます。地図を動かすと、案内中の自動移動が止まります。</p>
 <p>「天守台と花小路の高低差は？」と聞くと、白い破線に沿った現在の地形断面を表示します。ピン間を直線で測ったもので、縦横の縮尺は異なります。</p>
 <h3>散策ルート</h3>
 <p>地図の「散策ルート」でコースを選ぶと、見どころが歩く順に並びます。朱色の線と白い矢印が進む方向を示します。お城と花小路を結ぶコースは出発地を選べます。「短いコースは？」「花小路から歩きたい」と声や文字でも尋ねられます。</p>
@@ -331,12 +334,14 @@
 <script src="points.js?v=2"></script>
 <script src="dialogue.js?v=2"></script>
 <script src="landscape.js"></script>
-<script src="solids.js"></script>
+<script src="buildings.js?v=1"></script>
+<script src="building-painter.js?v=1"></script>
+<script src="solids.js?v=2"></script>
 <script src="render.js?v=4"></script>
-<script src="vegetation.js?v=5"></script>
+<script src="vegetation.js?v=6"></script>
 <script src="profile.js"></script>
 <script src="guide-views.js?v=2"></script>
-<script src="terrain.js?v=5"></script>
+<script src="terrain.js?v=6"></script>
 <script src="narration.js?v=2"></script>
 <script src="microphone.js?v=2"></script>
 <script src="semantic.js?v=2"></script>

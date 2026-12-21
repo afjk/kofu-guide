@@ -249,6 +249,7 @@ window.makeMap=function(el,onSelect,onSeason){
      if(token!==revision)return
      const firstLoad=!terrain
      terrain={grid,img,k,photo:photo||scanned,scanned,lines,display}
+     document.getElementById('keep-option').hidden=photo||scanned
      document.getElementById('survey-note').hidden=!(photo||scanned)
      document.getElementById('modern-option').hidden=!photo||scanned
      sampleTrail()
@@ -318,19 +319,20 @@ window.makeMap=function(el,onSelect,onSeason){
  let margins=[]
  function measureControls(){
    const viewport=el.getBoundingClientRect()
-   margins=['#north','.layers','#tools','.caption span:first-child','#trail-open','#seasons'].map(selector=>{
+   margins=['#north','.layers','#tools','.caption span:first-child','#trail-open','#seasons','#keep-option'].map(selector=>{
      const box=el.querySelector(selector).getBoundingClientRect()
      return box.width?{left:box.left-viewport.left-15,right:box.right-viewport.left+15,
        top:box.top-viewport.top-15,bottom:box.bottom-viewport.top+15}:null
    })
  }
  function contain(p){
-   const [north,layers,tools,credit,...foot]=margins
+   const [north,layers,tools,credit,trail,seasons,keepBox]=margins
    let top=12,right=W-12,bottom=H-12
    if(north)top=max(top,north.bottom-max(0,p.nx-north.right))
    if(layers)top=max(top,layers.bottom-max(0,layers.left-p.nx))
    if(credit)bottom=min(bottom,credit.top+max(0,p.nx-credit.right))
-   for(const r of foot)if(r)bottom=min(bottom,r.top+max(0,p.nx-r.right,r.left-p.nx))
+   if(keepBox)top=max(top,keepBox.bottom-max(0,keepBox.left-p.nx))
+   for(const r of [trail,seasons])if(r)bottom=min(bottom,r.top+max(0,p.nx-r.right,r.left-p.nx))
    p.ny=clamp(p.ny,min(top,H*.4),max(bottom,H*.6))
    if(tools)right=min(right,tools.left+max(0,tools.top-p.ny))
    p.nx=clamp(p.nx,12,right)
@@ -343,6 +345,10 @@ window.makeMap=function(el,onSelect,onSeason){
    for(const p of visible){
      p.nx=p.sx+p.dx*inertia
      p.ny=p.sy+p.dy*inertia
+     // Let the roof read at overview scale. The pin stem stays on the
+     // surveyed point; only its clickable number moves below the model.
+     if(p.i===5&&keep.checked&&!terrain.photo&&other<0)
+       p.ny=max(p.ny,p.sy+min(31,16+1.7*S))
      contain(p)
    }
    for(let pass=0;pass<32;pass++){
@@ -410,15 +416,16 @@ window.makeMap=function(el,onSelect,onSeason){
    for(const i of [selected,other]){
      if(i<0||pins[i].btn.hidden)continue
      const p=pins[i],half=25+points[i].name.length*7
-     let below=other>=0?(pins[selected].ny>pins[other].ny)===(i===selected):p.btn.classList.contains('below')
+     const keepVisible=i===5&&other<0&&!terrain.photo&&keep.checked
+     let below=other>=0?(pins[selected].ny>pins[other].ny)===(i===selected):keepVisible||p.btn.classList.contains('below')
      function blocked(lower){
        const cy=p.ny+(lower?36:-36)
        if(cy<18||cy>H-18||cy<78&&p.nx+half>W-240)return true
-       if(margins.slice(4).some(r=>r&&cy>=r.top&&p.nx+half>r.left&&p.nx-half<r.right))return true
+       if(margins.slice(4).some(r=>r&&cy>=r.top&&cy<=r.bottom&&p.nx+half>r.left&&p.nx-half<r.right))return true
        if(dot&&Math.abs(dot.x-p.nx)<half&&Math.abs(dot.y-cy)<26)return true
        return pins.some(q=>q!==p&&!q.btn.hidden&&Math.abs(q.nx-p.nx)<half&&Math.abs(q.ny-cy)<29)
      }
-     if(blocked(below)&&!blocked(!below))below=!below
+     if(!keepVisible&&blocked(below)&&!blocked(!below))below=!below
      p.btn.classList.toggle('below',below)
      p.btn.classList.toggle('crowded',blocked(below))
    }
@@ -482,7 +489,11 @@ window.makeMap=function(el,onSelect,onSeason){
      const zoom=clamp(min(W*.71,H*.68)/max(1,distance)/baseScale(),.7,5)
      Object.assign(pose,{x:(x+b.x)/2,h:(y+b.y)/2,z:(z+b.z)/2,zoom,tilt:max(view.tilt,.8)})
    }
-   if(angle?.section){
+   if(i===5&&other<0&&!terrain.photo&&keep.checked&&(!angle||angle.span)){
+     const span=angle?.span>160?116:82
+     Object.assign(pose,{yaw:-.85,tilt:.53,x:373.5,z:-321,h:311.4,
+       zoom:clamp(min(W/span,H/(span*.82))/baseScale(),.62,14)})
+   }else if(angle?.section){
      // Match the left and right ends of the section. Even on a narrow
      // screen leave the two endpoint pins outside the zoom controls.
      const b=pins[other],dx=b.x-x,dn=z-b.z
@@ -509,9 +520,22 @@ window.makeMap=function(el,onSelect,onSeason){
  const params=new URLSearchParams(location.search)
  if(params.get('grid')==='0.5')setPressed(buttons[2],true)
  const mode=params.get('layer')
+ const keep=document.getElementById('keep')
+ keep.checked=params.get('keep')!=='0'
+ keep.onchange=()=>update()
  const modern=document.getElementById('modern')
  modern.checked=params.get('town')==='1'
  modern.onchange=()=>update()
+ if(params.get('view')==='keep'&&!mode){
+   // A direct link to the illustration without starting voice or GPS.
+   const showKeep=()=>{
+     if(!W||!H)return requestAnimationFrame(showKeep)
+     if(revisionView||selected>=0)return
+     view={yaw:-.85,tilt:.53,x:373.5,z:-321,h:311.4,zoom:clamp(min(W/78,H/64)/baseScale(),.62,14)}
+     update()
+   }
+   requestAnimationFrame(showKeep)
+ }
  if(mode==='scan'||mode==='photo')document.getElementById(mode).click()
  else load()
  function move(to,duration=450){
