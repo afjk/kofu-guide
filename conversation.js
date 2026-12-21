@@ -137,6 +137,17 @@ window.makeConversation=function({guide}){
     return direct(say({text:'見た場所と興味の記録をリセットしました。どこから始めましょうか。',resetInterest:true}))
   }
   if(/もう一度|もう1度|もういちど|繰り返|もう一回|もう1回|聞き直|りぴーと/.test(t))return direct(last?{...last,replay:true,opening:false}:answer('intro'))
+  // Accessibility must take precedence over a scenic route or a comparison of two places.
+  const stepFree=t+' '+fold(kana)
+  const toilet=/といれ|お手洗い|おてあらい|便所/.test(stepFree)
+  if(!toilet&&(/車椅子|車いす|くるまいす|ばりあふりー|すろーぷ/.test(stepFree)||
+      /(?:階段|かいだん|石段|いしだん|段差|だんさ)(?:を|が|の)?(?:なし|なく|ない|避け|さけ|使わず|つかわず|通らず|とおらず|少な|すくな)/.test(stepFree))){
+    proposed=-1;choices=null
+    return direct(say({index:-1,topic:'stepFree',contextual:true,
+      text:'このガイドの散策コースには石段があるため、階段のないコースとしては表示しません。本丸・稲荷櫓・天守曲輪周辺へは、第2駐車場付近の北西側入口からの道を山梨県が案内しています。坂があります。花小路からの全区間や天守台の上まで、車いすで通れると確認したものではありません。県の公式地図をご覧ください。',
+      url:'https://www.pref.yamanashi.jp/ch-kensetsu/kouen/20240712.html',
+      suggestions:['車いすで使えるトイレは？','本丸を見たい']}))
+  }
   if(choices){
     const num=/^(1|一|ひと|最初|前者)/.test(t)?0:/^(2|二|ふた|後者)/.test(t)?1:-1
     const pick=choices[num];choices=null
