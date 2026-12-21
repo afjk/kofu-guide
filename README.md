@@ -2,6 +2,22 @@
 
 甲府城、城下町、甲府駅北側の18地点を、回転・拡大できる地図と音声で案内します。新府城・新宿御苑ガイドの静的配信版を基にしています。
 
+## English / 日本語
+
+[English guide](https://afjk.github.io/kofu-guide/?lang=en) · [日本語版](https://afjk.github.io/kofu-guide/?lang=ja) · [Keep Platform](https://afjk.github.io/kofu-guide/?lang=en&stop=6) · [Try the GPS demo](https://afjk.github.io/kofu-guide/?lang=en&gps=sim&pin=6&feedback=1)
+
+Explore 18 stops at Kofu Castle. Choose a map pin or ask “Did a keep ever stand here?” Tap the microphone to ask a single question, or select **Chat** to continue the conversation. If the guide misses a name, try “Tell me about number six.” In the on-site guide, ask “Where am I?” Follow posted signs when walking. The keep is an artist’s interpretation. It is uncertain whether a keep ever stood on the stone platform. You can hide it on the illustrated map.
+
+Select **Voice** to preview Vincent, Eleanor or Iris and change the reading speed. English speech recognition and narration run on your device. Your microphone audio and questions stay on your device. This independent guide uses the sources listed in Help.
+
+ヘッダーの **English / 日本語** で言語を切り替えます。`?lang=en` または `?lang=ja`、このガイドで選んだ言語、ブラウザの言語の順で決まります。最初の2つが未指定のときは英語環境で英語、それ以外は日本語です。直接リンクは保存済みの設定を変更しません。切り替えると選択中の地点を引き継いで再読み込みし、会話と測位は終了します。地点を開くリンクでは自動再生しません。
+
+英語版は `dist/en-cards.js` の111件を、地点番号、英語名、ローマ字、キーワード、直前の話題で検索します。日本語用の Ruri、chibi、Qwen は英語版では起動しません。読み上げは [Kitten TTS 2 Nano](dist/vincent/NOTICE.txt) で、初回は共通の実行環境を含め約33 MB、別の声を選ぶと1人あたり約0.52 MBを追加取得します。マイクを許可した後に [Moonshine Tiny](dist/en-asr/NOTICE.txt) の英語認識用データ約29 MBを取得します。各モデルは同じサイトから読み込みます。
+
+甲府城版は `dist/` に配信用モデルを含みます。Kitten のモデルと Moonshine のデコーダーは2分割で配信し、Worker が結合して SHA-256 を検証します。再生成する場合だけ、`node tools/prepare-vincent.mjs`、`node tools/prepare-en-asr.mjs`、`node tools/split-models.mjs` を順に実行します。配信するのは Git 管理対象の `dist/` の中身です。
+
+日英の回帰テストは Node.js 24 で `bash tools/build-pages.sh` を実行してください。英語の会話、候補、全ルート、現地案内、発音辞書、3話者の合成、合成音からの認識を含みます。実機では上の GPS デモで **Start demo** を押し、**Chat** で “Where am I?” を試してください。**Voice** で話者と速度を変え、縦横の全画面と音声の復旧を確認します。
+
 ## 建物の表現
 
 絵地図の「天守（推定復元）」は、築城期に天守があったと仮定した三重の創作模型です。天守の実在・外観は未確認です。[県の調査結果](https://www.pref.yamanashi.jp/chiji/kaiken/2803/29.html)と[天守台の発掘図](https://sitereports.nabunken.go.jp/7019)を参照しました。絵地図は現代の地形に重ねるもので、特定の年代の城全体を示すものではありません。
@@ -49,9 +65,5 @@ dist をそのまま HTTPS で配信します。開発用には python3 -m http.
 Node.js 24 で次を実行します。GPS、方位センサー、マイクや音声出力の異常は模擬試験です。
 
 ```bash
-set -e
-for check in check-map check-buildings qa check-site-view check-field check-conversation-app check-continuous check-playback check-feedback check-tts
-do
-  node "tools/$check.mjs"
-done
+bash tools/build-pages.sh
 ```

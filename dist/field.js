@@ -1,6 +1,7 @@
 // A position has one source at a time. The simulator supplies geographic
 // coordinates to the same conversion and arrival detector as watchPosition.
 window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
+  const en=window.guideLang==='en'
   const el=id=>document.getElementById(id)
   const modal=el('walk'), bar=el('walk-bar'), state=el('walk-state')
   const params=new URLSearchParams(location.search)
@@ -71,7 +72,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     if(simulation){
       const option=document.createElement('option')
       option.value=String(index)
-      option.textContent=(index+1)+'　'+p.name
+      option.textContent=(index+1)+(en?' · ':'　')+p.name
       select.append(option)
     }
     const button=document.createElement('button')
@@ -110,17 +111,17 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   function configure(){
     bar.hidden=!mode
     el('walk-open').hidden=!!mode
-    write(el('walk-mode'),mode==='sim'?'GPSシミュレーション':'現地ガイド')
+    write(el('walk-mode'),mode==='sim'?(en?'GPS demo':'GPSシミュレーション'):(en?'On-site guide':'現地ガイド'))
     el('walk-next').hidden=mode!=='sim'||picking
     el('walk-next').disabled=!!course&&paused
     el('walk-center').hidden=!mode
     if(!mode||paused||!shown)el('walk-center').disabled=true
     siteView?.configure(!!mode,paused)
     pause.hidden=picking
-    pause.setAttribute('aria-label',paused?'再開':'一時停止')
+    pause.setAttribute('aria-label',paused?(en?'Resume':'再開'):(en?'Pause':'一時停止'))
     pause.setAttribute('aria-pressed',String(paused))
     pause.innerHTML=icon(paused?'play':'pause')
-    el('walk-end').title='現地ガイドを終了'
+    el('walk-end').title=en?'End on-site guide':'現地ガイドを終了'
   }
   function chooseAccuracy(value){
     draft=value
@@ -138,7 +139,9 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     if(chain.disabled)chain.checked=false
     el('walk-chain-label').hidden=chain.disabled
     el('walk-choice-hint').hidden=!chain.disabled
-    write(el('walk-start-text'),same?'設定を反映して続ける':mode==='sim'?'この設定で試す':'シミュレーション開始')
+    write(el('walk-start-text'),en?
+      (same?'Apply and continue':mode==='sim'?'Try these settings':'Start demo'):
+      same?'設定を反映して続ける':mode==='sim'?'この設定で試す':'シミュレーション開始')
   }
   function simulationSettings(){
     const placed=mode==='sim'&&!course&&!picking&&target<0&&!!fix
@@ -146,7 +149,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     if(placed&&!placedOption){
       placedOption=document.createElement('option')
       placedOption.value='-1'
-      placedOption.textContent='地図で指定した位置'
+      placedOption.textContent=en?'Point chosen on map':'地図で指定した位置'
       select.append(placedOption)
     }
     if(placedOption)placedOption.disabled=placedOption.hidden=!placed
@@ -159,7 +162,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   }
   function settings(){
     if(simulation)simulationSettings()
-    write(el('walk-live'),mode==='live'?'現在地を再取得':'現在地を使って開始')
+    write(el('walk-live'),mode==='live'?(en?'Refresh my location':'現在地を再取得'):(en?'Start with my location':'現在地を使って開始'))
     quietSince=null
     detector.clear()
     modal.showModal()
@@ -245,7 +248,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     }
     if(mode==='sim')advance(now)
     lastTime=now
-    if(!fix){message(problem||'現在地を取得中…',!!problem);return}
+    if(!fix){message(problem||(en?'Locating you…':'現在地を取得中…'),!!problem);return}
     // A route can have one eligible autoplay zone but two plausible answers
     // to "here". Wait only while the same two choices are still nearby.
     if(pendingChoice){
@@ -254,16 +257,19 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       else{
         show(fix)
         offer(pair)
-        return message('聞きたい場所を選べます')
+        return message(en?'Choose a nearby stop':'聞きたい場所を選べます')
       }
     }
     if(course&&(leg||target<0)){
       offer()
       show(fix)
-      if(leg)return message((target<0?course.to:points[target].name)+'へ移動中')
+      if(leg){
+        const destination=target<0?course.to:points[target].name
+        return message(en?'To '+destination:destination+'へ移動中')
+      }
       el('walk-next').disabled=true
       autoWalk=false
-      return message(course.to+'に着きました')
+      return message(en?'At '+course.to:course.to+'に着きました')
     }
     const occupied=busy()
     const r=detector.update(fix,now,occupied)
@@ -275,7 +281,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       stop()
       away.showModal()
       accessMap.hidden=navigator.onLine===false
-      if(!accessMap.hidden)accessMap.src='https://www.google.com/maps?q=35.66535,138.57105&hl=ja&z=15&output=embed'
+      if(!accessMap.hidden)accessMap.src='https://www.google.com/maps?q=35.66535,138.57105&hl='+(en?'en':'ja')+'&z=15&output=embed'
       return
     }
     show(stale||outside?null:fix)
@@ -286,28 +292,28 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       centerOnFix=false
     }
     if(r.state!=='visited'||occupied||leg)quietSince=null
-    if(stale)return message('位置情報の更新待ち',true)
-    if(outside)return message('現在地を確認中…')
-    if(r.state==='poor')return message('精度不足で案内を保留中',true)
-    if(leg&&(r.index!==target||r.state!=='dwell'))return message(points[target].name+'の周辺を再現中')
-    if(r.state==='ambiguous')return message('聞きたい場所を選べます')
+    if(stale)return message(en?'Waiting for GPS':'位置情報の更新待ち',true)
+    if(outside)return message(en?'Checking location…':'現在地を確認中…')
+    if(r.state==='poor')return message(en?'Waiting for better GPS':'精度不足で案内を保留中',true)
+    if(leg&&(r.index!==target||r.state!=='dwell'))return message(en?'To '+points[target].name:points[target].name+'の周辺を再現中')
+    if(r.state==='ambiguous')return message(en?'Choose a nearby stop':'聞きたい場所を選べます')
     if(r.state==='far'){
-      if(mode==='sim'&&!course&&target>=0)return message(points[target].name+'から'+offset+' m（仮）')
-      return message(nearby.length?'近くの見どころを選べます':'地図の番号から聞けます')
+      if(mode==='sim'&&!course&&target>=0)return message(en?offset+' m from '+points[target].name:points[target].name+'から'+offset+' m（仮）')
+      return message(nearby.length?(en?'Choose a nearby stop':'近くの見どころを選べます'):(en?'Tap a map number':'地図の番号から聞けます'))
     }
-    if(r.state==='dwell')return message(name+'　案内まで '+r.seconds+'秒')
-    if(r.state==='busy')return message(name+'　案内のタイミングを待っています')
+    if(r.state==='dwell')return message(en?name+' in '+r.seconds+' s':name+'　案内まで '+r.seconds+'秒')
+    if(r.state==='busy')return message(en?name+' · Waiting':name+'　案内のタイミングを待っています')
     if(r.state==='arrive'){
       heard.add(r.index)
-      message(name+'の案内')
+      message(en?name:name+'の案内')
       arrive(r.index)
       return
     }
-    message(name+' 付近')
+    message(en?'Near '+name:name+' 付近')
     if(course&&stage===course.legs.length-1){
       el('walk-next').disabled=true
       autoWalk=false
-      return message(name+'に着きました')
+      return message(en?'At '+name:name+'に着きました')
     }
     if(mode==='sim'&&autoWalk&&!occupied&&!leg&&target===r.index){
       const next=course?course.legs[stage+1]?.index:order[order.indexOf(target)+1]
@@ -315,7 +321,10 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       if(quietSince===null)quietSince=now
       const remaining=5-Math.floor((now-quietSince)/1000)
       if(remaining<=0)nextStop()
-      else message((points[next]?.name||course.to)+'へ　あと '+remaining+'秒')
+      else{
+        const destination=points[next]?.name||course.to
+        message(en?destination+' in '+remaining+' s':destination+'へ　あと '+remaining+'秒')
+      }
     }
   }
   function run(){
@@ -385,7 +394,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   }
   function place(point){
     if(!point){
-      message('地形の上をタップしてください',true)
+      message(en?'Tap the terrain':'地形の上をタップしてください',true)
       map.pickLocation(place)
       return
     }
@@ -401,7 +410,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     target=-1;leg=fix=null
     show(null)
     configure()
-    message('地形か番号をタップして指定')
+    message(en?'Tap terrain or a map number':'地形か番号をタップして指定')
     map.pickLocation(place)
   }
   function live(){
@@ -420,7 +429,9 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     function onError(error){
       if(generation!==version)return
       fix=pendingChoice=null;show(null);detector.clear();offer()
-      problem=error.code===1?'位置情報の許可が必要です':
+      problem=en?
+        (error.code===1?'Allow location access':error.code===2?'Location unavailable':'Trying GPS again…'):
+        error.code===1?'位置情報の許可が必要です':
         error.code===2?'現在地を取得できません':'現在地を再取得中…'
       message(problem,true)
       if(error.code===1){halt();paused=true;configure()}
@@ -434,7 +445,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       else navigator.geolocation.clearWatch(id)
     }catch{
       halt();paused=true;configure()
-      message('この環境では位置情報を使えません',true)
+      message(en?'Location unavailable on this device':'この環境では位置情報を使えません',true)
     }
   }
   el('walk-live').onclick=live
@@ -448,7 +459,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     paused=true
     if(mode==='live'){fix=null;show(null)}
     configure()
-    message('一時停止中')
+    message(en?'Paused':'一時停止中')
   }
   pause.onclick=()=>{
     if(!paused)suspend()
@@ -477,21 +488,25 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     here(){
       if(!mode)return null
       if(paused||picking||document.hidden||!fix)
-        return {text:'現在地を確認できません。現地ガイドの測位状況をご確認ください。'}
+        return {text:en?'I can’t locate you yet. Check the GPS status in the on-site guide.':'現在地を確認できません。現地ガイドの測位状況をご確認ください。'}
       const result=detector.locate(fix,Date.now())
       if(result.error){
-        if(result.error==='far')return {text:'この付近には登録された見どころがありません。地図の番号を指定して聞けます。'}
-        return {text:'今は位置を絞り込めません。測位が安定してから、もう一度聞いてみてください。'}
+        if(result.error==='far')return {text:en?'There are no guide stops nearby. Try asking about a number on the map.':'この付近には登録された見どころがありません。地図の番号を指定して聞けます。'}
+        return {text:en?'I can’t pinpoint your location. Please ask again when the GPS signal improves.':'今は位置を絞り込めません。測位が安定してから、もう一度聞いてみてください。'}
       }
-      const name=i=>(i+1)+'番の'+points[i].name
+      const name=i=>en?'stop '+(i+1)+', '+points[i].name:(i+1)+'番の'+points[i].name
       if(result.choices){
         pendingChoice=result.choices
         detector.clear()
         quietSince=null
         offer(pendingChoice)
-        return {choices:pendingChoice,text:pendingChoice.map(name).join('と')+'が近くにあります。どちらを聞きますか？'}
+        return {choices:pendingChoice,text:en?
+          'You’re near '+pendingChoice.map(name).join(' and ')+'. Which one would you like to hear about?':
+          pendingChoice.map(name).join('と')+'が近くにあります。どちらを聞きますか？'}
       }
-      if(result.near!=null)return {text:'近くに'+name(result.near)+'があります。今いる場所までは特定できません。'}
+      if(result.near!=null)return {text:en?
+        'You’re near '+name(result.near)+'. I can’t tell exactly where you are.':
+        '近くに'+name(result.near)+'があります。今いる場所までは特定できません。'}
       remember(result.index)
       return result
     },

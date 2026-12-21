@@ -1,7 +1,17 @@
 // Paths and stops are on mapped paths, independent of the landmark pins.
 // Retain the actual path between stops for terrain projection and simulated GPS.
 window.gyoenTrails=(()=>{
- const specs={
+ const en=window.guideLang==='en'
+ const specs=en?{
+  loop:{name:'Castle Town Walk',badge:'Town',from:'Yamanote Gate',to:'Hanakoji',
+   description:'From Koshu Yume Koji north of the station, cross the railway at Sakuramachi. Visit Inari Turret and the Keep Platform, then cross Yuki Bridge to Hanakoji.'},
+  short:{name:'Kofu Castle Stone Walls',badge:'Stone walls',from:'Uchimatsukage Gate',to:'Inari Turret',
+   description:'Climb the stone steps from the Second Bailey to the Main Bailey. Enjoy the view from the Keep Platform, then pass the Gunpowder Store Site on the way to Inari Turret.'},
+  south:{name:'Castle to Hanakoji',badge:'Hanakoji',from:'Kaji Bailey Gate',to:'Hanakoji',
+   description:'Pass through Kaji Bailey and the Sukiya Turret Site. Cross Yuki Bridge to Kofu Kameyaza and the street of townhouses.'},
+  reverse:{name:'Hanakoji to the Castle',badge:'Castle',from:'Hanakoji',to:'Kaji Bailey Gate',
+   description:'From the townhouses, head to Kofu Kameyaza. Cross Yuki Bridge, then pass the Sukiya Turret Site on the way to Kaji Bailey.'}
+ }:{
   loop:{name:'城下町をひと巡り',badge:'城下町',from:'山手御門',to:'花小路',
    description:'駅の北の甲州夢小路から桜町道踏切を渡り、稲荷櫓と天守台へ。遊亀橋を渡って花小路まで歩きます。'},
   short:{name:'甲府城の石垣めぐり',badge:'石垣めぐり',from:'内松陰門',to:'稲荷櫓',
@@ -35,7 +45,7 @@ window.gyoenTrails=(()=>{
   }
   if(first<path.length-1)legs.push(leg(path.slice(first),-1))
   const metres=legs.reduce((s,p)=>s+p.length,0)
-  const label='約'+(metres/1000).toFixed(1)+' km'
+  const label=(en?'':'約')+(metres/1000).toFixed(1)+' km'
   const minutes=Math.ceil(metres/50)
   return {id,...specs[id],path,legs,areas,metres,label,minutes,order:stops.map(([n])=>n-1)}
  }
@@ -48,6 +58,7 @@ window.gyoenTrails=(()=>{
 
 // Selecting a line is independent of permission to use location or a microphone.
 window.makeTrailPicker=function(map,selected,onChange){
+ const en=window.guideLang==='en'
  const by=id=>document.getElementById(id)
  const dialog=by('trails'),open=by('trail-open'),options=by('trail-options')
  const list=by('list'),buttons=[...list.children],pins=[...by('pins').children]
@@ -59,8 +70,8 @@ window.makeTrailPicker=function(map,selected,onChange){
    const a=c.path[0]
    return '<svg class="course-mini" viewBox="80 40 560 560" aria-hidden="true"><polygon points="'+border+'"/><polyline points="'+path+'"/><circle cx="'+a.x+'" cy="'+(640-a.north)+'" r="25"/></svg>'
  }
- const routeEnds=c=>c.from===c.to?c.from+'発着':c.from+' → '+c.to
- const format=c=>c.label+' ・ 約'+c.minutes+'分'
+ const routeEnds=c=>c.from===c.to?(en?'Loop from '+c.from:c.from+'発着'):c.from+' → '+c.to
+ const format=c=>en?c.label+' · about '+c.minutes+' min':c.label+' ・ 約'+c.minutes+'分'
  const {get}=gyoenTrails
  const summary=c=>icon(c)+'<span class="trail-text"><b>'+c.name+'</b><span class="trail-length">'+format(c)+'</span><span class="trail-ends">'+routeEnds(c)+'</span><small>'+c.description+'</small></span>'
  for(const c of [get('short'),get('south'),get('loop')]){
@@ -73,11 +84,11 @@ window.makeTrailPicker=function(map,selected,onChange){
    if(multi){
      actions.className='course-ends'
      box.append(actions)
-     box.querySelector('.trail-ends').textContent='鍛冶曲輪門 ⇄ 花小路'
+     box.querySelector('.trail-ends').textContent=c.from+' ⇄ '+c.to
    }
    for(const item of multi?[c,get('reverse')]:[c]){
      const b=multi?document.createElement('button'):box
-     if(multi){b.textContent=item.from+'から';actions.append(b)}
+     if(multi){b.textContent=en?'From '+item.from:item.from+'から';actions.append(b)}
      b.type='button';b.id='trail-'+item.id
      b.onclick=()=>choose(item)
      b.setAttribute('aria-pressed','false')
@@ -88,14 +99,16 @@ window.makeTrailPicker=function(map,selected,onChange){
    gyoenTrails.current=course
    const enabled=!!course
    open.toggleAttribute('data-active',enabled)
-   open.setAttribute('aria-label',course?course.name+'の散策ルートを変更':'散策ルートを選ぶ')
-   by('trail-label').textContent=course?course.badge:'散策ルート'
+   open.setAttribute('aria-label',en?
+     (course?'Change route from '+course.name:'Choose a walking route'):
+     course?course.name+'の散策ルートを変更':'散策ルートを選ぶ')
+   by('trail-label').textContent=course?course.badge:(en?'Routes':'散策ルート')
    for(const [item,b] of items)b.setAttribute('aria-pressed',String(item===course))
    by('trail-clear').hidden=!enabled
    by('starters').hidden=enabled
    by('course-info').hidden=!enabled
-   by('spot-title').textContent=enabled?'ルート順の見どころ':'ガイド地点'
-   by('spot-count').textContent=enabled?course.order.length+'か所':'全'+points.length+'か所'
+   by('spot-title').textContent=enabled?(en?'Route stops':'ルート順の見どころ'):(en?'Places':'ガイド地点')
+   by('spot-count').textContent=en?(enabled?course.order.length:points.length)+' stops':enabled?course.order.length+'か所':'全'+points.length+'か所'
    list.toggleAttribute('data-routed',enabled)
    const order=course?.order||[]
    const rest=buttons.map((_,i)=>i).filter(i=>!order.includes(i))
@@ -107,10 +120,10 @@ window.makeTrailPicker=function(map,selected,onChange){
    list.replaceChildren(...order.map(i=>buttons[i]))
    if(course){
      by('course-name').textContent=course.name
-     by('course-time').textContent=routeEnds(course)+'　'+format(course)
+     by('course-time').textContent=routeEnds(course)+(en?' · ':'　')+format(course)
      const other=document.createElement('span')
      other.className='more-spots'
-     other.textContent='ほかの見どころ'
+     other.textContent=en?'Other places':'ほかの見どころ'
      list.append(other)
    }
    list.append(...rest.map(i=>buttons[i]))

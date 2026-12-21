@@ -1,0 +1,135 @@
+/* The language button stays in the same place when the language changes. */
+#language{margin-left:auto;white-space:nowrap;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+#voices{margin-left:0}
+#english-narrator{gap:6px}
+#english-narrator button{font-size:14px;height:60px;min-width:0}
+#english-narrator button[aria-pressed=true]::after{right:8px;top:7px;width:4px;height:7px}
+@media(max-width:860px){
+ .strap,#help span{display:none}
+ header{gap:8px;padding-inline:10px}
+ #choose-voice svg.wave{display:none}
+}
+@media(max-width:540px){
+ header{gap:4px;padding-inline:9px}
+ header h1{white-space:nowrap}
+ #language{padding-inline:5px;font-size:13px}
+ #help,#sound{width:36px;flex:none;padding:0}
+ #sound span{display:none}
+ #choose-voice{font-size:13px;padding-inline:4px}
+}
+@media(max-width:420px){
+ header h1{font-size:18px;letter-spacing:.02em}
+ .crest{width:26px;height:26px}
+ #choose-voice svg{display:none}
+}
+@media(max-width:380px){
+ header{padding-inline:6px;gap:2px}
+ .crest{display:none}
+ html:lang(en) h1{font-size:17px}
+}
+@media(max-width:338px){
+ html:lang(en) h1{font-size:15px}
+ #language,#choose-voice{padding-inline:3px;font-size:12px}
+ #sound,#help{width:32px}
+}
+
+/* English stop names and questions need room for a second line. */
+html:lang(en){font-family:system-ui,sans-serif}
+html:lang(en) :is(h1,h2,.strap,#garden-head .eyebrow,.topic small){letter-spacing:normal}
+html:lang(en) :is(h1,h2){font-family:Georgia,"Times New Roman",serif}
+html:lang(en) #cover h2{font-size:22px;letter-spacing:0;line-height:1.1}
+html:lang(en) #list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(47px,1fr)}
+html:lang(en) #list[data-routed]{grid-auto-rows:auto}
+html:lang(en) #list button{min-width:0;height:auto;min-height:47px;white-space:normal;text-align:left;font-size:14px;line-height:1.2;letter-spacing:0;padding:5px 7px;gap:6px;overflow-wrap:anywhere}
+html:lang(en) #starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html:lang(en) #starters button{white-space:normal;text-wrap:balance;border-radius:14px;line-height:1.25;font-size:14px;padding:7px}
+html:lang(en) .entry{line-height:1.55}
+html:lang(en) .section-point{max-width:30%;line-height:1.15}
+html:lang(en) .topic h2{font-size:20px;line-height:1.15;text-wrap:balance}
+html:lang(en) .topic small{font-size:12px}
+html:lang(en) #suggest button{line-height:1.25;white-space:normal;text-align:left}
+html:lang(en) .playback strong{flex:1}
+html:lang(en) :is(#walk-open,#all,#focus,#course-audio,dialog .head button){white-space:nowrap;flex:none}
+html:lang(en) #site-tools button{width:55px;font-size:11px;letter-spacing:-.02em}
+html:lang(en) :is(#info,#privacy,#walk,#trails) p{line-height:1.55}
+html:lang(en) #walk select,html:lang(en) #walk-accuracy{width:70%}
+html:lang(en) #walk-routes a{word-break:normal;text-align:center;padding:5px}
+html:lang(en) #walk-away-text{word-break:normal}
+html:lang(en) #trails .trail-text{grid-template-columns:minmax(0,1fr);gap:4px}
+html:lang(en) #trails .course-ends button{width:auto;height:auto;min-width:0;min-height:42px;padding:5px;line-height:1.25;text-wrap:balance}
+html:lang(en) #trails .trail-option{padding-inline:10px}
+html:lang(en) #walk-options button{white-space:nowrap}
+html:lang(en) #hint{font-size:12px}
+html:lang(en) .pin span{font-size:13px;padding-inline:8px}
+html:lang(en) #seasons button{font-size:14px;gap:5px;padding-inline:12px}
+html:lang(en) #survey-note{line-height:1.3;text-align:right}
+html:lang(en) #modern-option{justify-content:flex-end}
+@media(max-width:820px),(max-height:560px){
+ html:lang(en) #cover h2{font-size:20px}
+ html:lang(en) #suggest button{flex:none;width:max-content;max-width:90%}
+ html:lang(en) #walk-open{font-size:13px;padding-inline:9px}
+ html:lang(en) #starters button{font-size:13px}
+}
+@media(max-width:390px),(max-height:540px){
+ html:lang(en) #cover h2{font-size:18px}
+ html:lang(en) #list button{font-size:13px;gap:5px;padding-inline:5px}
+ html:lang(en) #cover{--gutter:11px}
+ html:lang(en) #walk-open{padding-inline:7px}
+ html:lang(en) #walk-open i{display:none}
+ html:lang(en) #feedback button{font-size:12px;padding-inline:6px}
+ html:lang(en) #feedback small{font-size:10px}
+}
+@media(max-width:350px){
+ html:lang(en) #walk .field-row{font-size:12px}
+ html:lang(en) #list button{font-size:12px;letter-spacing:-.01em}
+ html:lang(en) #trails .trail-option{grid-template-columns:43px minmax(0,1fr);gap:6px}
+}
+
+/* Map controls respond to the actual map width, including landscape chat. */
+@container(max-width:825px){
+ html:lang(en) #seasons button{padding-inline:7px;font-size:13px}
+ html:lang(en) #hint{display:none}
+}
+@container(max-width:720px){
+ html:lang(en) #seasons button{padding-inline:5px;gap:3px;font-size:12px}
+ html:lang(en) #seasons{padding:3px;gap:1px}
+ html:lang(en) #trail-open{font-size:13px;padding-inline:9px;gap:4px}
+ html:lang(en) .layers button{padding-inline:8px}
+}
+@container(max-width:630px){
+ html:lang(en) #seasons{left:auto;transform:none;right:57px}
+ html:lang(en) #seasons button{width:57px;min-height:35px;flex-direction:column;gap:0;font-size:11px;line-height:1.15}
+ html:lang(en) #seasons svg{width:16px;height:16px;display:block}
+ html:lang(en) .layers button{font-size:13px;padding-inline:6px}
+ html:lang(en) #trail-open{min-height:41px}
+}
+@container(max-width:458px){
+ html:lang(en) #seasons{right:9px}
+ html:lang(en) #seasons button{width:clamp(42px,14.5cqw,56px)}
+ html:lang(en) #trail-open{padding-inline:7px;left:8px}
+ html:lang(en) #trail-open[data-active] .route-symbol{display:none}
+ html:lang(en) .layers button{font-size:12px;padding-inline:5px}
+ html:lang(en) .caption span:first-child{font-size:10px;padding:3px 5px}
+}
+@container(max-width:390px){
+ html:lang(en) #seasons button{width:14cqw}
+ html:lang(en) #trail-open .route-symbol{display:none}
+ html:lang(en) .layers{right:5px}
+ html:lang(en) .layers button{font-size:12px;padding-inline:4px}
+ html:lang(en) .layers #fine{min-width:33px}
+ html:lang(en) #survey-note{max-width:calc(100cqw - 90px)}
+}
+@container(max-width:355px){
+ html:lang(en) #seasons button{font-size:10px}
+ html:lang(en) #trail-open{font-size:12px;left:5px}
+ html:lang(en) .layers button{font-size:11px;padding-inline:3px}
+ html:lang(en) .caption span:first-child{font-size:9px;padding-inline:2px}
+ html:lang(en) #survey-note{font-size:10px}
+}
+@container(max-width:320px){
+ html:lang(en) #seasons{right:4px}
+ html:lang(en) #seasons button{font-size:0;width:13cqw}
+ html:lang(en) #seasons svg{width:19px;height:19px}
+ html:lang(en) .layers button{font-size:10px;padding-inline:2px}
+ html:lang(en) #site-tools button{width:48px;font-size:10px}
+}
