@@ -272,3 +272,27 @@ aside:has(#chat:not([hidden])){height:49%}
  #starters button{min-height:36px;padding:6px 12px}
 }
 @media(max-width:355px){#starters button{font-size:13px;padding-inline:7px}}
+
+/* Optional local feedback controls */
+#recover-audio{width:100%;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+#feedback,.report-actions{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+#feedback small{margin-right:auto;font-size:11px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+#feedback button,.report-actions button{flex:none;width:auto;border:1px solid #c9dbd2;padding:0 9px;border-radius:18px;color:var(--green);min-height:35px;font-size:13px;font-weight:600}
+#feedback #mark-silent{color:#963a28;background:#fff1e8;border-color:#edc4b7}
+#audio-report{padding:18px;font-size:14px;line-height:1.6}
+#audio-report h2{font-size:clamp(16px,4.8vw,21px);letter-spacing:0}
+#report-json{display:block;width:100%;height:21dvh;color:var(--ink);background:#f4f7f5;resize:vertical;font:12px/1.4 monospace;border-radius:8px;border:1px solid var(--rule);padding:8px;margin-bottom:14px}
+#report-save{background:var(--green);color:white}
+#report-clear{margin-left:auto;color:var(--red)}
+@media(max-width:365px){#feedback button,.report-actions button{padding:0 6px;font-size:12px}}
+
+#site-message{display:none}
+body.site-full #site-message:not(:empty){display:block;max-height:12dvh;overflow:auto;line-height:1.5;font-size:14px;margin:2px 0 5px;overflow-wrap:anywhere}
+.here-choices{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px}
+.here-choices button{min-height:36px;line-height:1.3;font-size:14px;background:var(--paper);padding:4px 10px;border:1px solid #b4cec4;border-radius:18px;color:var(--green)}
+#feedback-state{min-width:0;text-wrap:balance}
+@media(max-width:390px),(max-height:520px){
+ #feedback{gap:4px;margin-bottom:3px}
+ #feedback button{min-height:34px;font-size:12px;padding-inline:7px}
+ #feedback-state{max-height:3.6em;overflow:auto}
+}

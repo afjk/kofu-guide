@@ -99,3 +99,97 @@
 @media(max-height:520px) and (max-width:680px) and (orientation:landscape){
  aside:has(#walk-bar:not([hidden])){height:auto}
 }
+/* The left rail is only present during field guidance. Measure the map
+   container, which also changes size when the conversation panel opens. */
+#site-tools{position:absolute;left:26px;top:87px;display:grid;gap:7px}
+#site-tools button{
+ width:46px;height:46px;flex-direction:column;gap:2px;border-radius:13px;
+ background:#fffefaf7;box-shadow:0 2px 7px #14372824;font-size:11px;line-height:1.1;font-weight:600
+}
+#walk-center{color:#126bd5}
+#site-tools #walk-heading[aria-pressed=true]{background:#1464bf;color:white}
+#site-tools #walk-heading[aria-pressed=true] svg{fill:currentColor}
+#site-tools #walk-full[aria-pressed=true]{background:var(--green);color:white}
+#site-tools #walk-full[aria-pressed=true] svg{transform:scale(.8)}
+#site-tools #walk-heading:disabled{opacity:.45}
+#site-notice{
+ position:absolute;top:max(85px,13%);left:50%;transform:translateX(-50%);pointer-events:none;
+ width:min(330px,calc(100% - 130px));background:var(--paper);padding:8px 10px;
+ border-radius:12px;box-shadow:0 2px 8px #14372826;font-size:13px;line-height:1.5
+}
+#site-notice:empty{display:none}
+@container(max-width:640px) or (max-height:349px){
+ #site-tools{left:10px;top:64px;gap:5px}
+ #map:has(#site-tools:not([hidden])) #north{left:10px;top:10px;width:46px;height:46px}
+ #map:has(#site-tools:not([hidden])) #needle{scale:.82}
+ #site-notice{top:auto;bottom:77px;font-size:12px}
+}
+@container(max-height:299px){
+ #site-tools{left:9px;top:51px;gap:4px}
+ #map:has(#site-tools:not([hidden])) #north{left:9px;top:6px;width:40px;height:40px}
+ #map:has(#site-tools:not([hidden])) #needle{scale:.7}
+ #site-tools button{width:41px;height:clamp(29px,calc((100cqh - 127px)/3),44px);gap:1px}
+ #site-tools :is(i,svg){width:17px;height:17px}
+}
+/* On short maps the right rail would overlap the layer selector. */
+@container(max-height:299px){
+ #map:has(#site-tools:not([hidden])) #tools{grid-template-columns:auto auto;bottom:66px;right:6px;gap:4px}
+ #map:has(#site-tools:not([hidden])) #tools button{width:33px;height:clamp(25px,calc((100cqh - 132px)/3),34px)}
+ #map:has(#site-tools:not([hidden])) #tools #pan{display:flex}
+ #map:has(#site-tools:not([hidden])) #tools>button{grid-column:1}
+ #map:has(#site-tools:not([hidden])) #tools>div{grid-column:2;grid-row:2/4;align-self:end}
+ #map:has(#site-tools:not([hidden])) :is(#keep-option,#survey-note){right:86px}
+}
+@container(max-height:215px) and (max-width:457px){
+ #site-tools{gap:2px}
+ #site-tools button{height:26px;gap:0}
+ #site-tools :is(i,svg){width:14px;height:14px}
+}
+@container(max-height:235px) and (min-width:458px){
+ #site-tools{grid-auto-flow:column;gap:3px}
+ #site-tools button{width:39px;height:37px}
+ #site-notice{bottom:67px}
+}
+@media(orientation:landscape){
+ body:has(#site-tools:not([hidden])){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+}
+/* CSS-only map expansion keeps the microphone, voice playback (including
+   the manual player), GPS, feedback and nearby choices mounted. */
+body.site-full main{display:flex;flex-direction:column}
+body.site-full #map{flex:1;min-height:0}
+body.site-full aside{height:auto!important;flex:none;border:0;border-top:1px solid var(--rule)}
+body.site-full :is(#cover,#chat,#input,#send){display:none}
+body.site-full #bottom{padding:5px 12px max(5px,env(safe-area-inset-bottom))}
+body.site-full #question{border:none;justify-content:center;background:none;box-shadow:none;padding:0}
+body.site-full #voice-status{margin-bottom:1px}
+@media(orientation:landscape) and (max-height:540px){
+ body.site-full aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,45%);align-items:center;max-height:48dvh;overflow:auto}
+ body.site-full #bottom{grid-column:2;grid-row:1/3;padding-inline:6px}
+ body.site-full #feedback{flex-wrap:wrap}
+ body.site-full #walk-bar{align-self:stretch}
+ body.site-full #walk-choices{min-width:0}
+}
+/* Keep the transcript usable when GPS, nearby choices and diagnostics
+   share a short screen. Let extra audio controls scroll into view. */
+@media(max-height:550px) and (orientation:landscape),(max-height:740px) and (orientation:portrait){
+ body:not(.site-full) aside:has(:is(#walk-bar,#feedback):not([hidden])){overflow-y:auto}
+ body:not(.site-full) aside:has(:is(#walk-bar,#feedback):not([hidden])) #chat{min-height:164px}
+ aside:has(:is(#walk-bar,#feedback):not([hidden])) #cover{min-height:130px}
+ #chat .topic{padding:0 8px}
+ #chat .topic>div{display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:0 6px}
+ #chat .topic #kana{display:none}
+ #chat .topic h2{font-size:17px}
+ #chat .topic #elevation{margin:0;font-size:12px}
+ #chat #suggest{padding:3px 8px;scrollbar-width:none}
+ #chat #suggest button,#walk-options button{min-height:34px;padding-block:3px}
+ #chat #log{padding:3px 10px}
+ #chat #log .entry{font-size:15px;line-height:1.55}
+ #walk-choices{padding-block:2px}
+ #walk-bar #walk-settings{min-height:39px}
+ #bottom #question{padding:1px}
+ body:not(.site-full) aside #bottom{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body.site-full #site-message:not(:empty){max-height:10dvh}
+ body.site-full #walk-bar{align-self:center}
+}

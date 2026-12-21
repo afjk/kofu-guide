@@ -52,6 +52,25 @@ window.makeArrival=function(anchors,areas={}){
     return indices
   }
 
+  // Explicit questions use the closest of a pin and its trail observation
+  // point, never two votes for the same stop. Don't touch the dwell clock
+  // or exclude previously heard or manual-only stops.
+  function locate(fix,now){
+    const error=problem(fix,now)
+    if(error)return {error}
+    const candidates=nearby(fix,now).map(index=>{
+      const [x,north]=anchors[index],zone=zones[index]
+      const pin=Math.hypot(x-fix.x,north-fix.north)
+      const stop=zone?Math.hypot(zone.x-fix.x,zone.north-fix.north):Infinity
+      return {index,distance:Math.min(pin,stop),close:pin<=20||stop<=(zone?.radius??0)}
+    }).sort((a,b)=>a.distance-b.distance)
+    const [first,second]=candidates
+    if(!first)return {error:'far'}
+    if(second&&second.distance-first.distance<=2*Math.max(2,fix.accuracy))
+      return {choices:[first.index,second.index].sort((a,b)=>a-b)}
+    return first.close?{index:first.index}:{near:first.index}
+  }
+
   function update(fix,now,busy=false){
     const error=problem(fix,now)
     if(error)return hold(error)
@@ -97,5 +116,5 @@ window.makeArrival=function(anchors,areas={}){
     return {state:'arrive',index,distance,seconds:0}
   }
 
-  return {update,nearby,mark,clear,reset}
+  return {update,nearby,locate,mark,clear,reset,valid:(fix,now)=>!problem(fix,now)}
 }

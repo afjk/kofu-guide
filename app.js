@@ -19,12 +19,14 @@ const paths={
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon))
-let active=-1,auto=true,voice=null
+let active=-1,auto=true,voice=null,lastPlayback=null
 const note=t=>$('note').textContent=t
 const player=$('player'), testButton=$('test-audio')
 const voiceTest='甲府城へようこそ。気になる場所を選んでください。'
+const audioState=()=>({...narration.snapshot(),mic:voiceInput.active,continuous:voiceInput.continuous,auto,hidden:document.hidden})
+const trace=window.makeAudioLog?.(audioState)
 const narration=makeNarration({
- player,status:$('engine-status'),continuous:()=>voiceInput.continuous,
+ player,status:$('engine-status'),continuous:()=>voiceInput.continuous,trace,
  timing(ms,total){
    $('tts-delay').textContent='再生まで 約'+ms+' ms'
    if(total!=null){
@@ -56,16 +58,15 @@ function updateVoice(){
 function picker(open,stopTest=true){
  $('voice-panel').hidden=!open
  $('choose-voice').setAttribute('aria-expanded',open)
- if(!open&&stopTest&&voice?.button===testButton)silence()
+ if(!open&&stopTest&&voice?.button===testButton){silence();voiceInput.resume()}
  if(open){
-   if(voiceInput.continuous){stopListening();silence()}
    const inChat=!$('chat').hidden&&lastAnswer
    $('voice-hint').textContent=inChat?'同じ案内を、選んだ声で聞き比べられます。':'話者や声質を選ぶと、あいさつが流れます。'
  }
 }
 $('choose-voice').onclick=()=>picker($('voice-panel').hidden)
 $('close-voices').onclick=()=>{picker(false);$('choose-voice').focus()}
-document.addEventListener('click',e=>{if(!$('voice-panel').hidden&&!$('voices').contains(e.target))picker(false)})
+document.addEventListener('click',e=>{if(!$('voice-panel').hidden&&!$('voices').contains(e.target)&&!$('feedback').contains(e.target)&&!$('audio-report').contains(e.target))picker(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('voice-panel').hidden)$('close-voices').click()})
 function choose(speaker,style){
  narrator=speaker
@@ -114,7 +115,7 @@ function speak(text,button,speechEnd,cue){
  const same=voice?.button===button
  voiceInput.pause();silence()
  if(same)return voiceInput.resume()
- const item=voice={button}
+ const item=lastPlayback=voice={button,text}
  $('tts-delay').textContent=''
  playback(button,'loading')
  narration.play({
@@ -122,10 +123,9 @@ function speak(text,button,speechEnd,cue){
    cue:cue&&((sentence,index)=>{if(voice===item)cue(sentence,index)}),
    done:()=>{if(voice===item){silence();voiceInput.resume()}},
    playing:msg=>{if(voice===item){playback(button,'playing');note(msg)}},
-   error:msg=>{if(voice===item){stopListening();silence();picker(false);note(msg)}},
+   error:msg=>{if(voice===item){silence();picker(false);note(msg);voiceInput.resume()}},
    controls:()=>{
      if(voice!==item)return
-     stopListening()
      picker(false,false)
      playback(button,'playing')
      $('media-bar').hidden=false
@@ -135,9 +135,20 @@ function speak(text,button,speechEnd,cue){
 }
 playback(testButton,false)
 testButton.onclick=()=>speak(example(),testButton)
-$('close-player').onclick=silence
+function recoverAudio(){
+ trace?.('recover',audioState())
+ const text=lastPlayback?.text||example()
+ const button=lastPlayback?.button||(!$('chat').hidden&&currentEntry)||testButton
+ const fromVisit=voice&&voice===fieldVoice
+ silence()
+ narration.reset()
+ speak(text,button)
+ if(fromVisit)fieldVoice=voice
+}
+$('recover-audio').onclick=$('recover-now').onclick=recoverAudio
+$('close-player').onclick=()=>{silence();voiceInput.resume()}
 $('sound').onclick=()=>{
- auto=!auto;$('sound').setAttribute('aria-pressed',auto)
+ auto=!auto;trace?.('sound',{auto});$('sound').setAttribute('aria-pressed',auto)
  $('sound').innerHTML=icon(auto?'audio':'mute')+'<span>音声'+(auto?'オン':'オフ')+'</span>'
  if(!auto){silence();voiceInput.resume()}
  else if(!voice){
@@ -165,7 +176,7 @@ $('pan').onclick=()=>{let p=map.pan();$('pan').setAttribute('aria-pressed',p);$(
 $('plus').onclick=()=>map.zoom(1.22);$('minus').onclick=()=>map.zoom(1/1.22)
 $('help').onclick=()=>{stopListening();silence();$('info').showModal()}
 $('focus').onclick=()=>active<0?map.reset():map.focus(active)
-$('all').onclick=()=>{talk.overview();active=-1;stopListening();silence();note('');$('cover').hidden=false;$('chat').hidden=true;map.overview()}
+$('all').onclick=()=>{talk.overview();active=-1;lastPlayback=null;$('site-message').replaceChildren();stopListening();silence();note('');$('cover').hidden=false;$('chat').hidden=true;map.overview()}
 const sources=new Map()
 points.forEach((p,i)=>{
  const b=document.createElement('button')
@@ -178,6 +189,75 @@ points.forEach((p,i)=>{
 for(let [url,names] of sources){const a=document.createElement('a');a.textContent=names.join('・')+'の資料';a.target='_blank';a.rel='noopener';a.href=url;$('sources').append(a)}
 function entry(text,user){
  const e=document.createElement('div');e.className='entry'+(user?' user':'');e.textContent=text;$('log').append(e);return e
+}
+// One short observation per place, condensed from its own guide cards.
+// These interjections never enter the conversation's history or change its camera.
+const visitFacts={
+内松陰門:'屋形曲輪と二の丸をつないでいた木の門です。',
+ 二の丸:'西側には、城を築いたころの石垣が残っています。',
+ 中の門跡:'近くには、城の土台になった山の岩肌が見えます。',
+ 鉄門:'門の上に、横に長い部屋が載っています。',
+ 本丸:'東西におよそ60メートルの平らな区画です。',
+ 天守台:'石垣の中で、ひときわ大きな石を鏡石と呼びます。',
+ 謝恩碑:'先のとがった石の塔は、大正時代に建てられました。',
+ 稲荷櫓:'江戸時代には、ここに武具をしまっていました。',
+ 煙硝蔵跡:'地下には深さ２メートルを超える空間がありました。',
+ 数寄屋櫓跡:'城の東端にあったこの櫓は、巽櫓とも呼ばれました。',
+ 稲荷曲輪門:'稲荷櫓のある区画と、南側の広場をつなぐ門です。',
+ 鍛冶曲輪:'広場の石垣のふもとには日本庭園があります。',
+ 鍛冶曲輪門:'大きな扉の脇に、小さなくぐり戸があります。',
+ 遊亀橋:'堀を渡るこの橋が、舞鶴城公園の正面入口です。',
+ 小江戸甲府花小路:'いぶし瓦を使った灯籠が目印です。',
+ こうふ亀屋座:'芝居小屋を思わせる建物で、今も寄席を楽しめます。',
+ 山手御門:'線路の北側に復元された、甲府城の出入口の一つです。',
+ 甲州夢小路:'銅張りの高い塔が目印です。'
+}
+function chooseHere(parent,indices){
+ if(!indices?.length)return
+ const options=document.createElement('div')
+ options.className='here-choices'
+ for(const index of indices){
+   const b=document.createElement('button')
+   b.type='button'
+   b.textContent=(index+1)+'番 '+points[index].name
+   b.onclick=()=>selectPoint(index)
+   options.append(b)
+ }
+ parent.append(options)
+}
+function siteMessage(text,choices){
+ if($('walk-bar').hidden)return
+ const node=$('site-message')
+ node.textContent=text
+ chooseHere(node,choices)
+ node.scrollTop=0
+}
+function announce({title='現在地',text,choices},question,speechEnd){
+ voiceInput.pause();silence()
+ if($('chat').hidden){
+   $('cover').hidden=true;$('chat').hidden=false
+   $('title').textContent='現地ガイド';$('kana').textContent=''
+   $('elevation').hidden=true
+   $('suggest').replaceChildren()
+   $('log').replaceChildren()
+ }
+ if(question)entry(question,true)
+ const e=entry(text),line=document.createElement('div'),button=document.createElement('button')
+ const heading=document.createElement('strong')
+ heading.textContent=title
+ line.className='playback';line.append(heading);line.append(button);e.prepend(line)
+ button.className='replay'
+ button.onclick=()=>speak(text,button)
+ playback(button,false)
+ chooseHere(e,choices)
+ siteMessage(text,choices)
+ requestAnimationFrame(()=>{$('log').scrollTop=$('log').scrollHeight})
+ if(auto)speak(text,button,speechEnd)
+ else{lastPlayback={text,button};voiceInput.resume()}
+}
+function asksHere(input){
+ const s=input.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\p{P}\p{Z}\s]/gu,'')
+ return /^(?:いま|今)?(?:ここ|此処|この場所|このばしょ|現在地|げんざいち|(?:いる|居る)(?:場所|ばしょ))(?:は|わ|って|のこと|について|を)?(?:どこ|何|なに|なん|どんな場所|どんなところ|何の場所|どのへん|教えて|案内して|説明して)?(?:なの|か|ですか|なんですか|かな|ください|なのかな)?$/.test(s)
 }
 function respond(answer,question,speechEnd){
  const {index,text,suggestions,pair,view,source,prompt,contextual,replay}=answer
@@ -226,6 +306,8 @@ function respond(answer,question,speechEnd){
  if(photo&&matchMedia('(max-width:820px) and (orientation:portrait),(max-width:680px),(max-height:550px)').matches)line.after(photo)
  let spoken=text
  currentEntry=button
+ lastPlayback={text,button}
+ siteMessage(text)
  button.onclick=()=>{
    // Replaying a past answer must not hijack the current conversation's map.
    const replayCue=!answer.trail&&button===currentEntry&&voice?.button!==button&&!$('chat').hidden?
@@ -252,6 +334,8 @@ function respond(answer,question,speechEnd){
      result+=prompt||''
      talk.setSpoken(answer,result)
      spoken=lastAnswer=result
+     lastPlayback={text:result,button}
+     siteMessage(result)
      body.textContent=result
      heading.textContent='AIの言い換え'
      scroll()
@@ -265,6 +349,15 @@ function selectPoint(i){if($('pins').hidden)$('labels').click();respond(talk.sel
 function ask(text,speechEnd,kana){
  text=text.trim()
  if(!text)return
+ if(asksHere(text)||(kana&&asksHere(kana))){
+   const local=field.here()
+   if(local){
+     if(local.index==null)return announce(local,text,speechEnd)
+     const reply=talk.select(local.index)
+     const prefix='今は'+points[local.index].name+'の近くです。'
+     return respond({...reply,text:prefix+reply.text,targeted:true,contextual:true},text,speechEnd)
+   }
+ }
  const plan=talk.plan(text,kana)
  if(plan.reply)return respond(plan.reply,text,speechEnd)
  voiceInput.pause();silence()
@@ -279,26 +372,39 @@ $('input').oninput=()=>{
 }
 $('question').onsubmit=e=>{e.preventDefault();let text=$('input').value;$('input').value='';$('send').disabled=true;$('input').blur();ask(text)}
 const voiceInput=makeVoiceInput({
- ask,silence,note,prime:()=>{if(auto)narration.prime()},prepareSearch:search.prepare,
+ ask,silence,note,prime:()=>{if(auto)narration.prime()},prepareSearch:search.prepare,trace,
  started(){
    const first=talk.begin()
    if(first)respond(first)
    else voiceInput.resume()
  }
 })
-// Automatic visits must yield to a question, an active microphone or a
-// pending rewrite. Only the narration started by this visit belongs to it.
+// Only a verified quiet block in continuous mode may lend a turn to a visit.
+// Even warm searches (no progress indicator) must finish before an arrival.
 let fieldVoice=null
 const field=makeFieldGuide({
  map,
- busy:()=>!!(voice||voiceInput.active||rewrite.busy||!$('search-progress').hidden||
-   document.activeElement===$('input')||$('input').value.trim()||
+ busy:()=>!!(voice||(voiceInput.active&&!voiceInput.canAnnounce)||rewrite.busy||search.busy||
+   !$('search-progress').hidden||document.activeElement===$('input')||$('input').value.trim()||
    !$('voice-panel').hidden||document.querySelector('dialog[open]')),
  prime:()=>{if(auto)narration.prime()},
- arrive(index){selectPoint(index);fieldVoice=voice},
- stopAudio(){if(fieldVoice&&voice===fieldVoice)silence();fieldVoice=null}
+ arrive(index,manual=false){
+   if(manual)return selectPoint(index)
+   if(voiceInput.continuous){
+     const name=points[index].name
+     announce({title:'現地ガイド　'+name,text:name+'の近くです。'+visitFacts[name]})
+   }else selectPoint(index)
+   fieldVoice=voice
+ },
+ stopAudio(){
+   if(fieldVoice&&voice===fieldVoice){silence();voiceInput.resume()}
+   fieldVoice=null
+ }
 })
 $('input').addEventListener('focus',()=>{if(voiceInput.continuous){stopListening();silence()}})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening();silence()}})
+document.addEventListener('visibilitychange',()=>{
+ trace?.(document.hidden?'hidden':'visible',audioState())
+ if(document.hidden){stopListening();silence()}
+})
 
-window.addEventListener('pagehide',()=>{stopListening();silence();rewrite.close()})
+window.addEventListener('pagehide',()=>{trace?.('pagehide',audioState());stopListening();silence();rewrite.close()})

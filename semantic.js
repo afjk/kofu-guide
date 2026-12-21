@@ -68,5 +68,5 @@ window.makeSearch=function({docs,names,report,waiting}){
     if(ready)dispatch()
     else waiting(progress)
   }
-  return {prepare,run,cancel}
+  return {prepare,run,cancel,get busy(){return !!pending}}
 }
