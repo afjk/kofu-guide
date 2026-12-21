@@ -95,8 +95,12 @@ window.makeMap=function(el,onSelect,onSeason){
  marker.id='location-marker'
  marker.hidden=true
  marker.setAttribute('aria-hidden','true')
+ const cone=document.createElement('div')
+ cone.id='location-heading'
+ cone.hidden=true
+ marker.append(cone)
  scene.append(marker)
- let fix=null,dot=null,pendingTrip=null,locationPick=null
+ let fix=null,dot=null,pendingTrip=null,locationPick=null,heading=null
  const inBounds=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.north)&&
    p.x>=0&&p.x<=680&&p.north>=0&&p.north<=640
  function ground({x,north},raised=false){
@@ -159,6 +163,15 @@ window.makeMap=function(el,onSelect,onSeason){
    // Moving on an otherwise stationary map does not require a new WebGL render.
    if(!frame&&terrain&&W&&H)renderMarkers()
  }
+ // Project the horizontal direction vector just like project(). Only the
+ // CSS cone changes when the sensor updates, not the terrain or GPS ellipse.
+ function setHeading(degrees){
+   heading=Number.isFinite(degrees)?degrees:null
+   cone.hidden=heading===null
+   if(cone.hidden)return
+   const a=heading*PI/180+view.yaw
+   cone.style.transform='rotate('+Math.atan2(sin(a),cos(a)*sin(view.tilt))+'rad)'
+ }
  function placeLocation(){
    dot=null
    if(!fix)return
@@ -167,17 +180,26 @@ window.makeMap=function(el,onSelect,onSeason){
    if(marker.hidden)return
    dot={x,y}
    marker.style.transform='translate3d('+x+'px,'+y+'px,0)'
+   if(heading!==null)setHeading(heading)
    // Project the horizontal accuracy circle in the orthographic map.
    const size=2*fix.accuracy*S
    const diameter=Number.isFinite(size)&&size>0&&size<4*max(W,H)?size:0
    marker.style.width=diameter+'px'
    marker.style.height=diameter*sin(view.tilt)+'px'
  }
- function frameTrip(from,to,via,overview=false){
+ function frameTrip(from,to,via,overview=false,local=false){
    if(!inBounds(from)||!inBounds(to))return
    clearStudy()
-   if(!terrain||!W||!H){pendingTrip=[{...from},{...to},via,overview];return}
+   if(!terrain||!W||!H){pendingTrip=[{...from},{...to},via,overview,local];return}
    pendingTrip=null
+   if(local){
+     // Keep the chosen yaw. Frame about 110 m across the shorter dimension.
+     const {x,y,z}=ground(to)
+     const zoom=clamp(min(W,H)/(110*baseScale()),.62,14)
+     dismiss();preview(-1)
+     move({...view,x,h:y,z,zoom,tilt:1.37})
+     return
+   }
    // Use every bend for the fit. The two ends of a loop can coincide.
    if(via?.length){
      const route=via.map(ground)
@@ -265,7 +287,7 @@ window.makeMap=function(el,onSelect,onSeason){
      document.getElementById('garden').setAttribute('aria-pressed',!photo&&!scanned)
      document.getElementById('elevation').textContent=selected<0?'':'標高 約'+points[selected].elevation+' m'
      layer.style.visibility='visible'
-     if(firstLoad&&selected>=0)framePoint(selected,other,guidedView)
+     if(firstLoad&&selected>=0&&!pendingTrip)framePoint(selected,other,guidedView)
      else makeLine()
      status.textContent=''
      update()
@@ -319,14 +341,14 @@ window.makeMap=function(el,onSelect,onSeason){
  let margins=[]
  function measureControls(){
    const viewport=el.getBoundingClientRect()
-   margins=['#north','.layers','#tools','.caption span:first-child','#trail-open','#seasons','#keep-option'].map(selector=>{
-     const box=el.querySelector(selector).getBoundingClientRect()
-     return box.width?{left:box.left-viewport.left-15,right:box.right-viewport.left+15,
+   margins=['#north','.layers','#tools','.caption span:first-child','#trail-open','#seasons','#keep-option','#site-tools'].map(selector=>{
+     const box=el.querySelector(selector)?.getBoundingClientRect()
+     return box?.width?{left:box.left-viewport.left-15,right:box.right-viewport.left+15,
        top:box.top-viewport.top-15,bottom:box.bottom-viewport.top+15}:null
    })
  }
  function contain(p){
-   const [north,layers,tools,credit,trail,seasons,keepBox]=margins
+   const [north,layers,tools,credit,trail,seasons,keepBox,site]=margins
    let top=12,right=W-12,bottom=H-12
    if(north)top=max(top,north.bottom-max(0,p.nx-north.right))
    if(layers)top=max(top,layers.bottom-max(0,layers.left-p.nx))
@@ -335,7 +357,8 @@ window.makeMap=function(el,onSelect,onSeason){
    for(const r of [trail,seasons])if(r)bottom=min(bottom,r.top+max(0,p.nx-r.right,r.left-p.nx))
    p.ny=clamp(p.ny,min(top,H*.4),max(bottom,H*.6))
    if(tools)right=min(right,tools.left+max(0,tools.top-p.ny))
-   p.nx=clamp(p.nx,12,right)
+   const left=site?max(12,site.right-max(0,site.top-p.ny,p.ny-site.bottom)):12
+   p.nx=clamp(p.nx,left,right)
  }
  function placeNumbers(){
    // Carry each badge's local offset with its anchor. Relax it towards zero,
@@ -666,8 +689,9 @@ window.makeMap=function(el,onSelect,onSeason){
  const zoom=k=>{takeControl();preview(-1);dismiss();view.zoom=clamp(view.zoom*k,.62,14);update(true)}
  scene.onwheel=e=>{e.preventDefault();zoom(exp(-e.deltaY*.0015))}
  function reset(){clearStudy();pendingTrip=null;pins[other]?.btn.classList.remove('below');other=-1;preview(-1);dismiss();move(init())}
- return {setSeason,setTrail,focus,present,preview,reset,zoom,setLocation,frameTrip,pickLocation,
-   centerLocation(){if(fix)frameTrip(fix,fix)},
+ return {setSeason,setTrail,focus,present,preview,reset,zoom,setLocation,setHeading,frameTrip,pickLocation,
+   refreshControls(){measureControls();update()},
+   centerLocation(){if(fix)frameTrip(fix,fix,null,false,true)},
    overview(){selected=-1;reset()},
    togglePins(){preview(-1);dismiss();layer.hidden=!layer.hidden},
    north(){takeControl();move({...view,yaw:Math.round(view.yaw/(2*PI))*2*PI})},

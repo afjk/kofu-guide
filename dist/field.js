@@ -4,6 +4,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   const el=id=>document.getElementById(id)
   const modal=el('walk'), bar=el('walk-bar'), state=el('walk-state')
   const params=new URLSearchParams(location.search)
+  const siteView=window.makeSiteView?.(map)
   const simulation=params.get('gps')==='sim'
   const away=el('walk-away')
   const accessMap=el('walk-away-map')
@@ -18,15 +19,17 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   const offsetSelect=el('walk-offset'),choices=el('walk-choices')
   const courseSelect=el('walk-course')
   let course=null,stage=-1
-  let detector=makeArrival(anchors)
+  let detector=makeArrival(anchors),pendingChoice=null
   // Changing a map overlay must never request GPS. Preserve already-heard
   // stops if a visitor switches courses while using live positioning.
   const heard=new Set()
   function remember(index){
+    pendingChoice=null
     detector.mark(index)
     heard.add(index)
   }
   function reset(){
+    pendingChoice=null
     detector.reset()
     heard.clear()
   }
@@ -46,13 +49,17 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   const order=guide.stops
   const at=i=>({x:anchors[i][0],north:anchors[i][1]})
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.north-b.north)
-  // A synthetic offset is never an assertion about access. Pick the side
-  // with more separation from other pins so "30 m" doesn't land on a neighbour.
-  function demoSide(i){
+  // Synthetic pin offsets are not directions for walking. Preserve the
+  // east/west preview unless it overlaps a neighbour's auto-guide disk.
+  function demoDirection(i){
     const {x,north}=at(i)
-    const clearance=sign=>Math.min(...anchors.map(([e,n],j)=>
-      j===i?Infinity:Math.hypot(x+30*sign-e,north-n)))
-    return clearance(1)>clearance(-1)?1:-1
+    const clearance=([dx,dn],r)=>Math.min(...anchors.map(([e,n],j)=>
+      j===i?Infinity:Math.hypot(x+r*dx-e,north+r*dn-n)))
+    const east=[1,0],west=[-1,0]
+    const side=clearance(east,30)>clearance(west,30)?east:west
+    if(clearance(side,10)>20&&clearance(side,30)>20)return side
+    const score=v=>Math.min(clearance(v,10),clearance(v,30))
+    return [side,[0,1],[0,-1]].sort((a,b)=>score(b)-score(a))[0]
   }
   let mode='',paused=false,picking=false,timer=null,watch=null,generation=0
   let fix=null,shown=null,lastTime=0,leg=null,target=-1,accuracy=5,draft=5
@@ -74,7 +81,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       if(button.hidden||choices.hidden||!detector.nearby(fix,Date.now()).includes(index))return
       remember(index)
       quietSince=null
-      arrive(index)
+      arrive(index,true)
     }
     el('walk-options').append(button)
     buttons.push(button)
@@ -97,7 +104,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   }
   function show(point){
     if(point!==shown){map.setLocation(point);shown=point}
-    el('walk-center').disabled=!point
+    el('walk-center').disabled=paused||!detector.valid(point,Date.now())
     write(el('walk-quality'),Number.isFinite(point?.accuracy)?'±'+Math.ceil(point.accuracy)+' m':'')
   }
   function configure(){
@@ -106,7 +113,9 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     write(el('walk-mode'),mode==='sim'?'GPSシミュレーション':'現地ガイド')
     el('walk-next').hidden=mode!=='sim'||picking
     el('walk-next').disabled=!!course&&paused
-    el('walk-center').hidden=mode!=='live'
+    el('walk-center').hidden=!mode
+    if(!mode||paused||!shown)el('walk-center').disabled=true
+    siteView?.configure(!!mode,paused)
     pause.hidden=picking
     pause.setAttribute('aria-label',paused?'再開':'一時停止')
     pause.setAttribute('aria-pressed',String(paused))
@@ -188,7 +197,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       course=route
       // Live fixes and path simulations use the same trail-side stops.
       // The independent 10/30 m tests still exercise raw pin offsets.
-      reset()
+      if(mode!==next||restart)reset()
       useAreas(next==='live'?trails.current:course)
       fix=null;target=stage=-1;leg=null
       show(null)
@@ -237,6 +246,17 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     if(mode==='sim')advance(now)
     lastTime=now
     if(!fix){message(problem||'現在地を取得中…',!!problem);return}
+    // A route can have one eligible autoplay zone but two plausible answers
+    // to "here". Wait only while the same two choices are still nearby.
+    if(pendingChoice){
+      const pair=detector.locate(fix,now).choices
+      if(!pair||pair.some((n,i)=>n!==pendingChoice[i]))pendingChoice=null
+      else{
+        show(fix)
+        offer(pair)
+        return message('聞きたい場所を選べます')
+      }
+    }
     if(course&&(leg||target<0)){
       offer()
       show(fix)
@@ -261,7 +281,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     show(stale||outside?null:fix)
     const nearby=!leg&&['far','ambiguous','visited'].includes(r.state)?detector.nearby(fix,now):[]
     offer(r.state==='visited'?(autoWalk?[]:nearby.filter(i=>i!==r.index)):nearby)
-    if(centerOnFix&&shown){
+    if(centerOnFix&&!el('walk-center').disabled){
       map.centerLocation()
       centerOnFix=false
     }
@@ -276,7 +296,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
       return message(nearby.length?'近くの見どころを選べます':'地図の番号から聞けます')
     }
     if(r.state==='dwell')return message(name+'　案内まで '+r.seconds+'秒')
-    if(r.state==='busy')return message(name+'　会話・操作の終了待ち')
+    if(r.state==='busy')return message(name+'　案内のタイミングを待っています')
     if(r.state==='arrive'){
       heard.add(r.index)
       message(name+'の案内')
@@ -306,18 +326,19 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   function travel(index,restart=false){
     begin('sim',restart)
     centerOnFix=false
-    const side=demoSide(index),to=at(index)
-    to.x+=side*offset
-    const from=fix&&distance(fix,to)>1?{...fix}:{x:to.x+side*46,north:to.north}
+    const [dx,dn]=demoDirection(index),to=at(index)
+    to.x+=dx*offset
+    to.north+=dn*offset
+    const from=fix&&distance(fix,to)>1?{...fix}:{x:to.x+dx*46,north:to.north+dn*46}
     target=index
     leg={from,to,elapsed:0}
     map.frameTrip(from,to)
     run()
   }
-  function stepRoute(route,n){
+  function stepRoute(route,n,restart=false){
     const segment=route.legs[n]
     if(!segment)return
-    begin('sim',n===0,route)
+    begin('sim',restart,route)
     stage=n
     target=segment.index
     leg={segment,elapsed:0}
@@ -331,7 +352,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     accuracy=draft
     if(route){
       autoWalk=chain.checked
-      if(route!==course||restart)return stepRoute(route,0)
+      if(route!==course||restart)return stepRoute(route,0,restart)
       begin('sim',false,route)
       run()
       return
@@ -398,7 +419,7 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     }
     function onError(error){
       if(generation!==version)return
-      fix=null;show(null);detector.clear();offer()
+      fix=pendingChoice=null;show(null);detector.clear();offer()
       problem=error.code===1?'位置情報の許可が必要です':
         error.code===2?'現在地を取得できません':'現在地を再取得中…'
       message(problem,true)
@@ -417,7 +438,9 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
     }
   }
   el('walk-live').onclick=live
-  el('walk-center').onclick=()=>map.centerLocation()
+  el('walk-center').onclick=()=>{
+    if(!paused&&!document.hidden&&detector.valid(shown,Date.now()))map.centerLocation()
+  }
   function suspend(){
     if(!mode||paused)return
     if(picking){stop();return}
@@ -451,6 +474,27 @@ window.makeFieldGuide=function({map,busy,arrive,prime,stopAudio}){
   }
   return {
     stop,
+    here(){
+      if(!mode)return null
+      if(paused||picking||document.hidden||!fix)
+        return {text:'現在地を確認できません。現地ガイドの測位状況をご確認ください。'}
+      const result=detector.locate(fix,Date.now())
+      if(result.error){
+        if(result.error==='far')return {text:'この付近には登録された見どころがありません。地図の番号を指定して聞けます。'}
+        return {text:'今は位置を絞り込めません。測位が安定してから、もう一度聞いてみてください。'}
+      }
+      const name=i=>(i+1)+'番の'+points[i].name
+      if(result.choices){
+        pendingChoice=result.choices
+        detector.clear()
+        quietSince=null
+        offer(pendingChoice)
+        return {choices:pendingChoice,text:pendingChoice.map(name).join('と')+'が近くにあります。どちらを聞きますか？'}
+      }
+      if(result.near!=null)return {text:'近くに'+name(result.near)+'があります。今いる場所までは特定できません。'}
+      remember(result.index)
+      return result
+    },
     showTrail(id){
       const route=gyoenTrails.get(id)
       changeTrail(route)
